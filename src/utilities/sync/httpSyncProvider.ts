@@ -1,3 +1,4 @@
+import { readJson, UNAVAILABLE_STATUSES } from './httpAnswer';
 import {
   PullStatus,
   PushStatus,
@@ -10,8 +11,6 @@ const JSON_CONTENT_TYPE = 'application/json';
 const GZIP_CONTENT_TYPE = 'application/gzip';
 const KNOWN_VERSION_PARAMETER = 'known';
 
-/** Answers that mean "there is no sync server here", not "try again". */
-const UNAVAILABLE_STATUSES: ReadonlyArray<number> = [404, 405, 503];
 const UNAUTHORIZED_STATUSES: ReadonlyArray<number> = [401, 403];
 const CONFLICT_STATUS = 409;
 
@@ -90,31 +89,19 @@ async function request(
   } catch {
     throw new SyncError(SyncFailure.Offline);
   }
-  if (UNAUTHORIZED_STATUSES.includes(response.status)) {
-    throw new SyncError(SyncFailure.Unauthorized);
-  }
+  // Read first: a 401 web page comes from the host (for example Vercel's
+  // deployment protection), not from our API, so it is not a sign-in problem.
   const answer = await readJson(response);
   if (!answer || UNAVAILABLE_STATUSES.includes(response.status)) {
     throw new SyncError(SyncFailure.Unavailable);
+  }
+  if (UNAUTHORIZED_STATUSES.includes(response.status)) {
+    throw new SyncError(SyncFailure.Unauthorized);
   }
   if (!response.ok && response.status !== CONFLICT_STATUS) {
     throw new SyncError(SyncFailure.Unknown);
   }
   return answer;
-}
-
-/** A host without the sync endpoint answers with a web page, not JSON. */
-async function readJson(
-  response: Response,
-): Promise<Record<string, unknown> | undefined> {
-  try {
-    const parsed: unknown = await response.json();
-    return typeof parsed === 'object' && parsed !== null
-      ? (parsed as Record<string, unknown>)
-      : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /** Compresses the upload where the browser can, to save mobile data. */

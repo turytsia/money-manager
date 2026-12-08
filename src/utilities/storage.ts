@@ -54,14 +54,22 @@ export function loadSyncState(): SyncState | null {
   if (typeof saved !== 'object' || saved === null) {
     return null;
   }
-  const { token, version, syncedAt, pending } = saved as Partial<
+  const { token, username, version, syncedAt, pending } = saved as Partial<
     Record<keyof SyncState, unknown>
   >;
-  if (typeof token !== 'string' || token === '') {
+  // Entries without a username are from the shared sync password, which
+  // the server no longer accepts. The device then shows as signed out.
+  if (
+    typeof token !== 'string' ||
+    token === '' ||
+    typeof username !== 'string' ||
+    username === ''
+  ) {
     return null;
   }
   return {
     token,
+    username,
     version: typeof version === 'string' ? version : null,
     syncedAt: typeof syncedAt === 'number' ? syncedAt : null,
     pending: parsePendingChanges(pending),

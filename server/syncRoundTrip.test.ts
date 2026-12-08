@@ -1,7 +1,9 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  AccountFailure,
+  type AccountClient,
+} from '../src/utilities/sync/accountClient';
+import { createHttpAccountClient } from '../src/utilities/sync/httpAccountClient';
 import { createHttpSyncProvider } from '../src/utilities/sync/httpSyncProvider';
 import {
   PullStatus,
@@ -9,46 +11,86 @@ import {
   SyncFailure,
   type SyncProvider,
 } from '../src/utilities/sync/syncProvider';
-import { createFileStore } from './fileStore.js';
 import {
-  createPasswordAuthenticator,
-  createToken,
-} from './passwordAuthenticator.js';
-import { createSyncHandler } from './syncHandler.js';
+  ORIGIN,
+  setUpTestApi,
+  TEST_PASSWORD,
+  TEST_USERNAME,
+} from './test/testApi.js';
 
-const ORIGIN = 'https://example.test';
-const ENDPOINT = './api/sync';
-const PASSWORD = 'correct horse battery staple';
+const API_ROOT = './api/';
 const DOCUMENT = { app: 'money-manager', version: 2, transactions: [] };
 const CHANGED_DOCUMENT = { ...DOCUMENT, currency: 'EUR' };
 
 /**
- * Runs the app's side of sync against the server's side, with a made-up
- * network in between, to prove the two agree on how they talk.
+ * Runs the app's side against the server's side, with a made-up network in
+ * between, to prove the two agree on how they talk.
  */
-describe('the app talking to the sync server', () => {
-  let directory: string;
+describe('the app talking to the server', () => {
+  const context = setUpTestApi();
+  const accountClient: AccountClient = createHttpAccountClient(API_ROOT);
   let contentTypes: Array<string | null>;
+  let token: string;
   let provider: SyncProvider;
 
   beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'sync-test-'));
-    contentTypes = [];
-    const handle = createSyncHandler({
-      store: createFileStore(directory),
-      authenticator: createPasswordAuthenticator(PASSWORD),
-    });
     vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
       const request = new Request(new URL(url, `${ORIGIN}/`), init);
       contentTypes.push(request.headers.get('content-type'));
-      return handle(request);
+      return context.api.handle(request);
     });
-    provider = createHttpSyncProvider(ENDPOINT, createToken(PASSWORD));
+    contentTypes = [];
+    ({ token } = await accountClient.signIn(TEST_USERNAME, TEST_PASSWORD));
+    contentTypes = [];
+    provider = createHttpSyncProvider(`${API_ROOT}sync`, token);
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     vi.unstubAllGlobals();
-    await rm(directory, { recursive: true, force: true });
+  });
+
+  describe('signing in', () => {
+    it('should give the username the way the server keeps it', async () => {
+      const session = await accountClient.signIn(' Anna ', TEST_PASSWORD);
+
+      expect(session.username).toBe(TEST_USERNAME);
+    });
+
+    it('should fail with "invalid credentials" for a wrong password', async () => {
+      await expect(
+        accountClient.signIn(TEST_USERNAME, 'wrong password'),
+      ).rejects.toMatchObject({ failure: AccountFailure.InvalidCredentials });
+    });
+
+    it('should say how long to wait after too many wrong passwords', async () => {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await accountClient.signIn(TEST_USERNAME, 'wrong').catch(() => null);
+      }
+
+      await expect(
+        accountClient.signIn(TEST_USERNAME, TEST_PASSWORD),
+      ).rejects.toMatchObject({
+        failure: AccountFailure.TooManyAttempts,
+        retryAfterSeconds: expect.any(Number),
+      });
+    });
+  });
+
+  describe('confirming the password', () => {
+    it('should say whether it is right', async () => {
+      expect(await accountClient.checkPassword(token, TEST_PASSWORD)).toBe(
+        true,
+      );
+      expect(await accountClient.checkPassword(token, 'wrong')).toBe(false);
+    });
+
+    it('should fail with "unauthorized" once signed out', async () => {
+      await accountClient.signOut(token);
+
+      await expect(
+        accountClient.checkPassword(token, TEST_PASSWORD),
+      ).rejects.toMatchObject({ failure: AccountFailure.Unauthorized });
+    });
   });
 
   it('should find nothing before anything was saved', async () => {
@@ -91,18 +133,43 @@ describe('the app talking to the sync server', () => {
     });
   });
 
-  it('should fail with "unauthorized" for a wrong password', async () => {
-    const stranger = createHttpSyncProvider(ENDPOINT, createToken('wrong'));
+  it('should save again from the version it just fetched', async () => {
+    await provider.push(DOCUMENT, null);
+    const pulled = await provider.pull(null);
+    const version =
+      pulled.status === PullStatus.Found ? pulled.document.version : '';
 
-    await expect(stranger.pull(null)).rejects.toMatchObject({
+    expect((await provider.push(CHANGED_DOCUMENT, version)).status).toBe(
+      PushStatus.Saved,
+    );
+  });
+
+  it('should fail with "unauthorized" after signing out', async () => {
+    await accountClient.signOut(token);
+
+    await expect(provider.pull(null)).rejects.toMatchObject({
       failure: SyncFailure.Unauthorized,
     });
   });
 
-  it('should fail with "unavailable" where there is no sync server', async () => {
+  it('should fail with "unavailable" where there is no server', async () => {
     vi.stubGlobal(
       'fetch',
       async () => new Response('<html>Not found</html>', { status: 404 }),
+    );
+
+    await expect(provider.pull(null)).rejects.toMatchObject({
+      failure: SyncFailure.Unavailable,
+    });
+    await expect(
+      accountClient.signIn(TEST_USERNAME, TEST_PASSWORD),
+    ).rejects.toMatchObject({ failure: AccountFailure.Unavailable });
+  });
+
+  it('should not blame the sign-in for a login page from the host', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () => new Response('<html>Log in</html>', { status: 401 }),
     );
 
     await expect(provider.pull(null)).rejects.toMatchObject({
@@ -118,5 +185,8 @@ describe('the app talking to the sync server', () => {
     await expect(provider.pull(null)).rejects.toMatchObject({
       failure: SyncFailure.Offline,
     });
+    await expect(
+      accountClient.signIn(TEST_USERNAME, TEST_PASSWORD),
+    ).rejects.toMatchObject({ failure: AccountFailure.Offline });
   });
 });

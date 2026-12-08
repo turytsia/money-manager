@@ -5,9 +5,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join, posix, relative, sep } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { createFileStore } from './server/fileStore.js';
-import { createPasswordAuthenticator } from './server/passwordAuthenticator.js';
-import { createSyncHandler, type SyncHandler } from './server/syncHandler.js';
+import type { RequestHandler } from './server/http.js';
+import { createLocalApi, type LocalApi } from './server/localApi.js';
 
 const OUTPUT_DIRECTORY = 'dist';
 const SERVICE_WORKER_FILE = 'sw.js';
@@ -18,15 +17,14 @@ const APP_VERSION: string = JSON.parse(
   readFileSync('package.json', 'utf8'),
 ).version;
 
-const LOCAL_SYNC_PATH = '/api/sync';
-const LOCAL_SYNC_DIRECTORY = '.sync-data';
-const LOCAL_SYNC_PASSWORD = 'dev';
+const LOCAL_API_PATH = '/api/';
+const LOCAL_DATA_DIRECTORY = '.sync-data';
 const LOCAL_ORIGIN = 'http://localhost';
 
 // A relative base lets the same build run from any address or sub-path.
 export default defineConfig({
   base: './',
-  plugins: [react(), serviceWorkerManifest(), localSyncApi()],
+  plugins: [react(), serviceWorkerManifest(), localApi()],
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   build: { target: 'es2022', assetsInlineLimit: 0 },
   test: {
@@ -91,47 +89,76 @@ function serviceWorkerManifest(): Plugin {
 
 /**
  * Makes cloud sync work on your own computer. `npm run dev` and
- * `npm run preview` answer the same requests as the deployed app, but keep
- * the data in a local folder. The password is "dev" unless SYNC_PASSWORD
- * is set.
+ * `npm run preview` answer the same requests as the deployed app, on a
+ * Postgres that runs inside this process and keeps its data in a local
+ * folder. Sign in as dev with the password dev.
+ *
+ * The database only starts on the first request, so builds and tests,
+ * which also load this file, never start it.
  */
-function localSyncApi(): Plugin {
-  const handleSync = createSyncHandler({
-    store: createFileStore(LOCAL_SYNC_DIRECTORY),
-    authenticator: createPasswordAuthenticator(
-      process.env.SYNC_PASSWORD ?? LOCAL_SYNC_PASSWORD,
-    ),
-  });
-  const middleware = (
+function localApi(): Plugin {
+  const apis = new Map<string, Promise<LocalApi>>();
+
+  // Dev and preview each get their own folder: one database folder can
+  // only be open in one process.
+  function getApi(folder: string): Promise<LocalApi> {
+    let api = apis.get(folder);
+    if (!api) {
+      api = createLocalApi(join(LOCAL_DATA_DIRECTORY, folder));
+      api.catch(() => apis.delete(folder));
+      apis.set(folder, api);
+    }
+    return api;
+  }
+
+  async function closeAll(): Promise<void> {
+    const opened = [...apis.values()];
+    apis.clear();
+    await Promise.all(opened.map(async (api) => (await api).close()));
+  }
+
+  function createMiddleware(
+    folder: string,
+  ): (
     request: IncomingMessage,
     response: ServerResponse,
     next: () => void,
-  ): void => {
-    if (!request.url?.startsWith(LOCAL_SYNC_PATH)) {
-      next();
-      return;
-    }
-    forwardToHandler(handleSync, request, response).catch((error) => {
-      console.error(error);
-      response.statusCode = 500;
-      response.end();
-    });
-  };
+  ) => void {
+    return (
+      request: IncomingMessage,
+      response: ServerResponse,
+      next: () => void,
+    ): void => {
+      if (!request.url?.startsWith(LOCAL_API_PATH)) {
+        next();
+        return;
+      }
+      getApi(folder)
+        .then((api) => forwardToHandler(api.handle, request, response))
+        .catch((error) => {
+          console.error(error);
+          response.statusCode = 500;
+          response.end();
+        });
+    };
+  }
 
   return {
-    name: 'local-sync-api',
+    name: 'local-api',
     configureServer(server): void {
-      server.middlewares.use(middleware);
+      server.middlewares.use(createMiddleware('dev'));
+      server.httpServer?.once('close', () => void closeAll());
     },
     configurePreviewServer(server): void {
-      server.middlewares.use(middleware);
+      server.middlewares.use(createMiddleware('preview'));
+      server.httpServer.once('close', () => void closeAll());
     },
   };
 }
 
 /** Turns a Node request into a web Request, and the Response back again. */
 async function forwardToHandler(
-  handle: SyncHandler,
+  handle: RequestHandler,
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {

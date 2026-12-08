@@ -8,7 +8,11 @@ import {
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { createMemoryCloud } from './test/mocks/memoryCloud';
+import {
+  createMemoryCloud,
+  TEST_PASSWORD,
+  TEST_USERNAME,
+} from './test/mocks/memoryCloud';
 import { createProviders, Providers } from './test/Providers';
 
 describe('App', () => {
@@ -220,7 +224,7 @@ describe('App', () => {
       const dialog = screen.getByRole('dialog', { name: 'Erase all data' });
 
       expect(
-        within(dialog).queryByLabelText('Sync password'),
+        within(dialog).queryByLabelText('Password'),
       ).not.toBeInTheDocument();
 
       await user.click(
@@ -232,12 +236,12 @@ describe('App', () => {
     });
 
     describe('while cloud sync is on', () => {
-      it('should keep the data when the sync password is wrong', async () => {
+      it('should keep the data when the password is wrong', async () => {
         const user = userEvent.setup();
         localStorage.setItem('mm:tx:202611', '[["a1",23,2,1250]]');
         render(<App />, { wrapper: createProviders(createMemoryCloud()) });
 
-        await turnSyncOn(user);
+        await signInToSync(user);
         await user.click(
           screen.getByRole('button', { name: 'Erase all data' }),
         );
@@ -248,7 +252,7 @@ describe('App', () => {
 
         expect(eraseButton).toBeDisabled();
 
-        await user.type(within(dialog).getByLabelText('Sync password'), 'nope');
+        await user.type(within(dialog).getByLabelText('Password'), 'nope');
         await user.click(eraseButton);
 
         expect(await within(dialog).findByRole('alert')).toHaveTextContent(
@@ -257,19 +261,19 @@ describe('App', () => {
         expect(localStorage.getItem('mm:tx:202611')).toBe('[["a1",23,2,1250]]');
       });
 
-      it('should erase everything with the sync password', async () => {
+      it('should erase everything with the password', async () => {
         const user = userEvent.setup();
         localStorage.setItem('mm:tx:202611', '[["a1",23,2,1250]]');
         render(<App />, { wrapper: createProviders(createMemoryCloud()) });
 
-        await turnSyncOn(user);
+        await signInToSync(user);
         await user.click(
           screen.getByRole('button', { name: 'Erase all data' }),
         );
         const dialog = screen.getByRole('dialog', { name: 'Erase all data' });
         await user.type(
-          within(dialog).getByLabelText('Sync password'),
-          'secret',
+          within(dialog).getByLabelText('Password'),
+          TEST_PASSWORD,
         );
         await user.click(
           within(dialog).getByRole('button', { name: 'Erase everything' }),
@@ -277,6 +281,32 @@ describe('App', () => {
 
         expect(await screen.findByText('All data erased')).toBeVisible();
         expect(localStorage.getItem('mm:tx:202611')).toBeNull();
+      });
+
+      it('should keep the data when the password cannot be checked', async () => {
+        const user = userEvent.setup();
+        const cloud = createMemoryCloud();
+        localStorage.setItem('mm:tx:202611', '[["a1",23,2,1250]]');
+        render(<App />, { wrapper: createProviders(cloud) });
+
+        await signInToSync(user);
+        cloud.setOnline(false);
+        await user.click(
+          screen.getByRole('button', { name: 'Erase all data' }),
+        );
+        const dialog = screen.getByRole('dialog', { name: 'Erase all data' });
+        await user.type(
+          within(dialog).getByLabelText('Password'),
+          TEST_PASSWORD,
+        );
+        await user.click(
+          within(dialog).getByRole('button', { name: 'Erase everything' }),
+        );
+
+        expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+          'Could not reach the server. Check your connection.',
+        );
+        expect(localStorage.getItem('mm:tx:202611')).toBe('[["a1",23,2,1250]]');
       });
     });
   });
@@ -477,19 +507,17 @@ describe('App', () => {
     });
   });
 
-  describe('when cloud sync is turned on in Settings', () => {
+  describe('when signing in to cloud sync in Settings', () => {
     it('should send the data on this device to the cloud', async () => {
       const user = userEvent.setup();
       const cloud = createMemoryCloud();
       localStorage.setItem('mm:tx:202611', '[["a1",23,2,1250]]');
       render(<App />, { wrapper: createProviders(cloud) });
 
-      await user.click(screen.getByRole('button', { name: 'Settings' }));
-      await user.type(screen.getByLabelText('Sync password'), 'secret');
-      await user.click(screen.getByRole('button', { name: 'Turn on' }));
+      await signInToSync(user);
 
-      expect(await screen.findByText('Cloud sync is on')).toBeVisible();
       expect(screen.getByText('Up to date')).toBeVisible();
+      expect(screen.getByText(`Signed in as ${TEST_USERNAME}`)).toBeVisible();
       expect(cloud.getDocument()).toMatchObject({
         transactions: [
           { id: 'a1', date: '2026-11-23', category: 'groceries', amount: 12.5 },
@@ -510,10 +538,7 @@ describe('App', () => {
       });
       render(<App />, { wrapper: createProviders(cloud) });
 
-      await user.click(screen.getByRole('button', { name: 'Settings' }));
-      await user.type(screen.getByLabelText('Sync password'), 'secret');
-      await user.click(screen.getByRole('button', { name: 'Turn on' }));
-      await screen.findByText('Cloud sync is on');
+      await signInToSync(user);
       await user.click(screen.getByRole('button', { name: 'Activity' }));
 
       expect(screen.getByRole('button', { name: 'Food, $8' })).toBeVisible();
@@ -524,35 +549,89 @@ describe('App', () => {
       render(<App />, { wrapper: createProviders(createMemoryCloud()) });
 
       await user.click(screen.getByRole('button', { name: 'Settings' }));
-      await user.type(screen.getByLabelText('Sync password'), 'wrong');
-      await user.click(screen.getByRole('button', { name: 'Turn on' }));
+      await user.type(screen.getByLabelText('Username'), TEST_USERNAME);
+      await user.type(screen.getByLabelText('Password'), 'wrong');
+      await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'That password is not right.',
+        'The username or password is not right.',
       );
       expect(localStorage.getItem('mm:sync')).toBeNull();
     });
 
-    it('should stop syncing when it is turned off again', async () => {
+    it('should stop syncing and end the session when signing out', async () => {
       const user = userEvent.setup();
-      render(<App />, { wrapper: createProviders(createMemoryCloud()) });
+      const cloud = createMemoryCloud();
+      localStorage.setItem('mm:tx:202611', '[["a1",23,2,1250]]');
+      render(<App />, { wrapper: createProviders(cloud) });
 
-      await user.click(screen.getByRole('button', { name: 'Settings' }));
-      await user.type(screen.getByLabelText('Sync password'), 'secret');
-      await user.click(screen.getByRole('button', { name: 'Turn on' }));
-      await user.click(await screen.findByRole('button', { name: 'Turn off' }));
+      await signInToSync(user);
+      await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
-      expect(screen.getByLabelText('Sync password')).toBeVisible();
+      expect(screen.getByLabelText('Username')).toBeVisible();
       expect(localStorage.getItem('mm:sync')).toBeNull();
+      expect(localStorage.getItem('mm:tx:202611')).toBe('[["a1",23,2,1250]]');
+      expect(cloud.getSignedOutTokens()).toEqual(['session-1']);
+    });
+
+    it('should ask a device from before accounts to sign in, keeping its data', async () => {
+      const user = userEvent.setup();
+      const cloud = createMemoryCloud();
+      localStorage.setItem('mm:tx:202611', '[["a1",23,2,1250]]');
+      localStorage.setItem(
+        'mm:sync',
+        JSON.stringify({ token: 'old', version: 'old', syncedAt: 1 }),
+      );
+      render(<App />, { wrapper: createProviders(cloud) });
+
+      await signInToSync(user);
+
+      expect(cloud.getDocument()).toMatchObject({
+        transactions: [{ id: 'a1' }],
+      });
+    });
+
+    describe('and the session has ended', () => {
+      it('should sign in again and still send a deletion made meanwhile', async () => {
+        const user = userEvent.setup();
+        const cloud = createMemoryCloud();
+        localStorage.setItem('mm:tx:202611', '[["a1",23,2,1250]]');
+        render(<App />, { wrapper: createProviders(cloud) });
+        await signInToSync(user);
+        cloud.revokeSessions();
+
+        await user.click(screen.getByRole('button', { name: 'Activity' }));
+        await user.click(
+          screen.getByRole('button', { name: 'Groceries, $12.50' }),
+        );
+        const dialog = screen.getByRole('dialog', { name: 'Edit transaction' });
+        await user.click(
+          within(dialog).getByRole('button', { name: 'Delete transaction' }),
+        );
+        fireEvent.animationEnd(dialog);
+        await user.click(screen.getByRole('button', { name: 'Settings' }));
+        await user.click(screen.getByRole('button', { name: 'Sync now' }));
+
+        expect(
+          await screen.findByText('Your sign-in has expired'),
+        ).toBeVisible();
+
+        await user.type(screen.getByLabelText('Password'), TEST_PASSWORD);
+        await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+        expect(await screen.findByText('Up to date')).toBeVisible();
+        expect(cloud.getDocument()).toMatchObject({ transactions: [] });
+      });
     });
   });
 });
 
-/** Opens Settings and turns cloud sync on with the password "secret". */
-async function turnSyncOn(user: UserEvent): Promise<void> {
+/** Opens Settings and signs in to cloud sync as anna. */
+async function signInToSync(user: UserEvent): Promise<void> {
   await user.click(screen.getByRole('button', { name: 'Settings' }));
-  await user.type(screen.getByLabelText('Sync password'), 'secret');
-  await user.click(screen.getByRole('button', { name: 'Turn on' }));
+  await user.type(screen.getByLabelText('Username'), TEST_USERNAME);
+  await user.type(screen.getByLabelText('Password'), TEST_PASSWORD);
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
   await screen.findByText('Cloud sync is on');
 }
 

@@ -7,15 +7,19 @@ import {
   useStore,
   useTransactions,
 } from '../../components/StoreProvider/StoreProvider';
-import { useSyncStatus } from '../../components/SyncEngineProvider/SyncEngineProvider';
+import {
+  useAccountClient,
+  useSyncStatus,
+} from '../../components/SyncEngineProvider/SyncEngineProvider';
 import {
   ToastTone,
   useToast,
 } from '../../components/ToastProvider/ToastProvider';
 import { TEXT_INPUT_STYLE } from '../../utilities/styles';
+import type { AccountClient } from '../../utilities/sync/accountClient';
 import { SyncPhase } from '../../utilities/sync/syncEngine';
-import { createSyncToken } from '../../utilities/sync/token';
 import { formatCount } from '../../utilities/text';
+import { getAccountErrorMessage } from './accountMessages';
 import { SettingsSection } from './SettingsSection';
 
 interface EraseConfirmationProps {
@@ -51,7 +55,8 @@ export const EraseSection: React.FC = () => {
 
 /**
  * Asks before erasing. While cloud sync is on, erasing also empties the
- * cloud copy, so it then takes the sync password as well.
+ * cloud copy, so it then takes the account password as well, checked by
+ * the server.
  */
 const EraseConfirmation: React.FC<EraseConfirmationProps> = ({
   transactionCount,
@@ -60,6 +65,7 @@ const EraseConfirmation: React.FC<EraseConfirmationProps> = ({
   const store = useStore();
   const showToast = useToast();
   const closeSheet = useSheetClose();
+  const accountClient = useAccountClient();
   const isSyncOn = useSyncStatus().phase !== SyncPhase.Off;
   const [password, setPassword] = React.useState('');
   const [error, setError] = React.useState<string | undefined>(undefined);
@@ -76,12 +82,14 @@ const EraseConfirmation: React.FC<EraseConfirmationProps> = ({
     if (isChecking) {
       return;
     }
-    // The password is checked against the token saved when sync was turned
-    // on, so this works offline and the password never leaves the phone.
     const token = store.getState().sync?.token;
     if (token !== undefined) {
       setIsChecking(true);
-      const passwordError = await getPasswordError(password, token);
+      const passwordError = await getPasswordError(
+        accountClient,
+        token,
+        password,
+      );
       setIsChecking(false);
       if (passwordError !== undefined) {
         setError(passwordError);
@@ -115,13 +123,13 @@ const EraseConfirmation: React.FC<EraseConfirmationProps> = ({
       </p>
       {isSyncOn && (
         <div className={styles.password}>
-          <p className={styles.note}>Enter the sync password to confirm.</p>
+          <p className={styles.note}>Enter your password to confirm.</p>
           <input
             type='password'
             className={TEXT_INPUT_STYLE}
             value={password}
-            placeholder='Sync password'
-            aria-label='Sync password'
+            placeholder='Password'
+            aria-label='Password'
             aria-invalid={error !== undefined}
             aria-describedby={error === undefined ? undefined : ERROR_ID}
             autoComplete='current-password'
@@ -187,16 +195,15 @@ const styles = {
 };
 
 async function getPasswordError(
-  password: string,
+  accountClient: AccountClient,
   token: string,
+  password: string,
 ): Promise<string | undefined> {
   try {
-    return (await createSyncToken(password)) === token
+    return (await accountClient.checkPassword(token, password))
       ? undefined
       : 'That password is not right.';
   } catch (error) {
-    // Hashing needs a secure page, the same as when sync was turned on.
-    console.error('Checking the sync password failed', error);
-    return 'Could not check the password. Try again.';
+    return getAccountErrorMessage(error);
   }
 }

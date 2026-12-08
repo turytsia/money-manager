@@ -85,8 +85,9 @@ export interface PendingChanges {
 
 /** Saved while cloud sync is on. */
 export interface SyncState {
-  /** Proves to the server who this is. Never the password itself. */
+  /** The session the server gave when signing in. */
   token: string;
+  username: string;
   /** The cloud copy this device last matched, or null before the first sync. */
   version: string | null;
   /** When the last successful sync finished, in milliseconds. */

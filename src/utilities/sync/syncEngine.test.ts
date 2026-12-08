@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMemoryCloud, SECRET_TOKEN } from '../../test/mocks/memoryCloud';
+import {
+  createMemoryCloud,
+  SESSION_TOKEN,
+  TEST_USERNAME,
+} from '../../test/mocks/memoryCloud';
 import { createStore } from '../store';
 import { createSyncEngine, SyncPhase } from './syncEngine';
 
@@ -20,7 +24,7 @@ describe('createSyncEngine', () => {
       const store = createStore();
       const engine = createSyncEngine(store, cloud.createProvider);
 
-      const phase = await engine.connect(SECRET_TOKEN);
+      const phase = await engine.connect(SESSION_TOKEN, TEST_USERNAME);
 
       expect(phase).toBe(SyncPhase.Idle);
       expect(cloud.getDocument()).toMatchObject({
@@ -43,7 +47,7 @@ describe('createSyncEngine', () => {
       const store = createStore();
       const engine = createSyncEngine(store, cloud.createProvider);
 
-      await engine.connect(SECRET_TOKEN);
+      await engine.connect(SESSION_TOKEN, TEST_USERNAME);
 
       expect(store.getState().transactions).toEqual([
         { id: 'r1', day: 20261120, categoryId: 1, amount: 800 },
@@ -62,7 +66,7 @@ describe('createSyncEngine', () => {
         createMemoryCloud().createProvider,
       );
 
-      const phase = await engine.connect('wrong');
+      const phase = await engine.connect('wrong', TEST_USERNAME);
 
       expect(phase).toBe(SyncPhase.Unauthorized);
       expect(store.getState().sync).toBeNull();
@@ -74,7 +78,9 @@ describe('createSyncEngine', () => {
       const cloud = createMemoryCloud({ isOnline: false });
       const engine = createSyncEngine(store, cloud.createProvider);
 
-      expect(await engine.connect(SECRET_TOKEN)).toBe(SyncPhase.Offline);
+      expect(await engine.connect(SESSION_TOKEN, TEST_USERNAME)).toBe(
+        SyncPhase.Offline,
+      );
       expect(store.getState().sync).toBeNull();
     });
   });
@@ -233,7 +239,7 @@ async function createConnected(): Promise<{
   const cloud = createMemoryCloud();
   const store = createStore();
   const engine = createSyncEngine(store, cloud.createProvider);
-  await engine.connect(SECRET_TOKEN);
+  await engine.connect(SESSION_TOKEN, TEST_USERNAME);
   return { cloud, store, engine };
 }
 

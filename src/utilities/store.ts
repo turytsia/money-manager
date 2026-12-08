@@ -90,7 +90,12 @@ export interface Store {
   eraseData: () => boolean;
   updateSettings: (changes: Partial<Settings>) => boolean;
   /** Turns cloud sync on. The first sync still has to be run. */
-  enableSync: (token: string) => boolean;
+  enableSync: (token: string, username: string) => boolean;
+  /**
+   * Swaps in a new session after signing in again, keeping what is still
+   * to be sent. Turning sync off and on would lose unsent deletions.
+   */
+  renewSyncToken: (token: string) => boolean;
   disableSync: () => boolean;
   /**
    * A number that goes up with every change to the data. Sync uses it to
@@ -364,13 +369,21 @@ export function createStore(): Store {
         ? save({ ...state, settings }, entries)
         : commit({ settings }, { hasSettingsChange: true }, entries);
     },
-    enableSync: (token) => {
+    enableSync: (token, username) => {
       const sync = {
         token,
+        username,
         version: null,
         syncedAt: null,
         pending: NO_PENDING_CHANGES,
       };
+      return save({ ...state, sync }, getSyncEntries(sync));
+    },
+    renewSyncToken: (token) => {
+      if (!state.sync) {
+        return false;
+      }
+      const sync = { ...state.sync, token };
       return save({ ...state, sync }, getSyncEntries(sync));
     },
     disableSync: () => save({ ...state, sync: null }, getSyncEntries(null)),

@@ -3,76 +3,108 @@ import { css, cx, keyframes } from '@emotion/css';
 import { CloudCheck, CloudOff, RefreshCw } from 'lucide-react';
 import { Button, ButtonVariant } from '../../components/Button/Button';
 import {
+  useStore,
+  useSyncUsername,
+} from '../../components/StoreProvider/StoreProvider';
+import {
+  useAccountClient,
   useSyncEngine,
   useSyncStatus,
 } from '../../components/SyncEngineProvider/SyncEngineProvider';
 import { useToast } from '../../components/ToastProvider/ToastProvider';
 import { formatDateTime } from '../../utilities/dates';
 import { TEXT_INPUT_STYLE } from '../../utilities/styles';
-import { SyncPhase } from '../../utilities/sync/syncEngine';
-import { createSyncToken } from '../../utilities/sync/token';
+import type {
+  AccountClient,
+  AccountSession,
+} from '../../utilities/sync/accountClient';
+import { SyncPhase, type SyncEngine } from '../../utilities/sync/syncEngine';
+import { getAccountErrorMessage } from './accountMessages';
 import { SettingsSection } from './SettingsSection';
 
-interface ConnectFormProps {
-  isConnecting: boolean;
+interface SignInFormProps {
+  isSigningIn: boolean;
   error: string | undefined;
-  onConnect: (password: string) => void;
+  onSignIn: (username: string, password: string) => void;
 }
 
 interface SyncDetailsProps {
   phase: SyncPhase;
   syncedAt: number | null;
+  username: string;
+}
+
+interface RenewFormProps {
+  username: string;
 }
 
 interface StatusIconProps {
   phase: SyncPhase;
 }
 
+/**
+ * Signs in to cloud sync and out again, and shows what sync is doing. Sync
+ * keeps a copy of the data off the phone, so it can be brought back if
+ * the phone ever loses it.
+ */
 export const SyncSection: React.FC = () => {
   const engine = useSyncEngine();
+  const accountClient = useAccountClient();
   const showToast = useToast();
   const { phase, syncedAt } = useSyncStatus();
-  const [isConnecting, setIsConnecting] = React.useState(false);
+  const username = useSyncUsername();
+  const [isSigningIn, setIsSigningIn] = React.useState(false);
   const [error, setError] = React.useState<string | undefined>(undefined);
 
-  const handleConnect = async (password: string): Promise<void> => {
-    setIsConnecting(true);
+  const handleSignIn = async (
+    enteredUsername: string,
+    password: string,
+  ): Promise<void> => {
+    setIsSigningIn(true);
     setError(undefined);
-    const result = await connect(password, engine.connect);
-    setIsConnecting(false);
-    if (result === SyncPhase.Idle) {
+    const signInError = await signIn(
+      accountClient,
+      engine,
+      enteredUsername,
+      password,
+    );
+    setIsSigningIn(false);
+    if (signInError === undefined) {
       showToast({ message: 'Cloud sync is on' });
       return;
     }
-    setError(getConnectError(result));
+    setError(signInError);
   };
 
   return (
     <SettingsSection title='Cloud sync'>
-      {phase === SyncPhase.Off || isConnecting ? (
-        <ConnectForm
-          isConnecting={isConnecting}
+      {phase === SyncPhase.Off || username === null || isSigningIn ? (
+        <SignInForm
+          isSigningIn={isSigningIn}
           error={error}
-          onConnect={handleConnect}
+          onSignIn={handleSignIn}
         />
       ) : (
-        <SyncDetails phase={phase} syncedAt={syncedAt} />
+        <SyncDetails phase={phase} syncedAt={syncedAt} username={username} />
       )}
     </SettingsSection>
   );
 };
 
-const ConnectForm: React.FC<ConnectFormProps> = ({
-  isConnecting,
+const SignInForm: React.FC<SignInFormProps> = ({
+  isSigningIn,
   error,
-  onConnect,
+  onSignIn,
 }) => {
+  const errorId = React.useId();
+  const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const canSubmit = username.trim() !== '' && password !== '' && !isSigningIn;
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (password !== '' && !isConnecting) {
-      onConnect(password);
+    if (canSubmit) {
+      onSignIn(username, password);
     }
   };
 
@@ -80,31 +112,42 @@ const ConnectForm: React.FC<ConnectFormProps> = ({
     <form className={styles.form} onSubmit={handleSubmit}>
       <p className={styles.note}>
         Keeps a copy of your data in the cloud and brings it back if this phone
-        ever loses it. Enter the sync password to turn it on.
+        ever loses it. Sign in to turn it on.
       </p>
-      <div className={styles.fields}>
-        <input
-          type='password'
-          className={cx(TEXT_INPUT_STYLE, styles.input)}
-          value={password}
-          placeholder='Sync password'
-          aria-label='Sync password'
-          aria-invalid={error !== undefined}
-          aria-describedby={error === undefined ? undefined : ERROR_ID}
-          autoComplete='current-password'
-          enterKeyHint='go'
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <Button
-          type='submit'
-          variant={ButtonVariant.Primary}
-          disabled={password === '' || isConnecting}
-        >
-          {isConnecting ? 'Connecting…' : 'Turn on'}
-        </Button>
-      </div>
+      <input
+        type='text'
+        className={TEXT_INPUT_STYLE}
+        value={username}
+        placeholder='Username'
+        aria-label='Username'
+        autoComplete='username'
+        autoCapitalize='none'
+        autoCorrect='off'
+        spellCheck={false}
+        enterKeyHint='next'
+        onChange={(event) => setUsername(event.target.value)}
+      />
+      <input
+        type='password'
+        className={TEXT_INPUT_STYLE}
+        value={password}
+        placeholder='Password'
+        aria-label='Password'
+        aria-invalid={error !== undefined}
+        aria-describedby={error === undefined ? undefined : errorId}
+        autoComplete='current-password'
+        enterKeyHint='go'
+        onChange={(event) => setPassword(event.target.value)}
+      />
+      <Button
+        type='submit'
+        variant={ButtonVariant.Primary}
+        disabled={!canSubmit}
+      >
+        {isSigningIn ? 'Signing in…' : 'Sign in'}
+      </Button>
       {error !== undefined && (
-        <p id={ERROR_ID} role='alert' className={styles.error}>
+        <p id={errorId} role='alert' className={styles.error}>
           {error}
         </p>
       )}
@@ -112,15 +155,29 @@ const ConnectForm: React.FC<ConnectFormProps> = ({
   );
 };
 
-const ERROR_ID = 'sync-error';
-
-const SyncDetails: React.FC<SyncDetailsProps> = ({ phase, syncedAt }) => {
+const SyncDetails: React.FC<SyncDetailsProps> = ({
+  phase,
+  syncedAt,
+  username,
+}) => {
+  const store = useStore();
   const engine = useSyncEngine();
+  const accountClient = useAccountClient();
   const isSyncing = phase === SyncPhase.Syncing;
+  const isSignInExpired = phase === SyncPhase.Unauthorized;
   const hasProblem =
-    phase === SyncPhase.Unauthorized ||
+    isSignInExpired ||
     phase === SyncPhase.Unavailable ||
     phase === SyncPhase.Failed;
+
+  // The data stays on this device. Only the session is ended.
+  const handleSignOut = (): void => {
+    const token = store.getState().sync?.token;
+    engine.disconnect();
+    if (token !== undefined) {
+      void accountClient.signOut(token);
+    }
+  };
 
   return (
     <>
@@ -136,6 +193,7 @@ const SyncDetails: React.FC<SyncDetailsProps> = ({ phase, syncedAt }) => {
         </span>
         <span className={styles.statusText}>
           <span className={styles.statusTitle}>{getStatusTitle(phase)}</span>
+          <span className={styles.note}>Signed in as {username}</span>
           <span className={styles.note}>
             {syncedAt === null
               ? 'Not synced yet'
@@ -143,45 +201,118 @@ const SyncDetails: React.FC<SyncDetailsProps> = ({ phase, syncedAt }) => {
           </span>
         </span>
       </div>
-      {phase === SyncPhase.Unauthorized && (
-        <p className={styles.note}>
-          The sync password seems to have changed. Turn sync off and on again
-          with the new one. Your data on this phone is safe meanwhile.
-        </p>
-      )}
+      {isSignInExpired && <RenewForm username={username} />}
       <div className={styles.actions}>
-        <Button
-          isBlock
-          disabled={isSyncing}
-          onClick={() => void engine.syncNow()}
-        >
-          Sync now
-        </Button>
-        <Button isBlock onClick={engine.disconnect}>
-          Turn off
+        {!isSignInExpired && (
+          <Button
+            isBlock
+            disabled={isSyncing}
+            onClick={() => void engine.syncNow()}
+          >
+            Sync now
+          </Button>
+        )}
+        <Button isBlock onClick={handleSignOut}>
+          Sign out
         </Button>
       </div>
     </>
   );
 };
 
-/** Hashing the password needs a secure page; without one it cannot work. */
-async function connect(
+/**
+ * Signs in again after the session ended, for example because the
+ * password was changed. Changes not sent yet are kept and sent after.
+ */
+const RenewForm: React.FC<RenewFormProps> = ({ username }) => {
+  const store = useStore();
+  const engine = useSyncEngine();
+  const accountClient = useAccountClient();
+  const errorId = React.useId();
+  const [password, setPassword] = React.useState('');
+  const [isSigningIn, setIsSigningIn] = React.useState(false);
+  const [error, setError] = React.useState<string | undefined>(undefined);
+
+  const handleSubmit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ): Promise<void> => {
+    event.preventDefault();
+    if (password === '' || isSigningIn) {
+      return;
+    }
+    setIsSigningIn(true);
+    setError(undefined);
+    try {
+      const session = await accountClient.signIn(username, password);
+      store.renewSyncToken(session.token);
+      void engine.syncNow();
+    } catch (signInError) {
+      setError(getAccountErrorMessage(signInError));
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  return (
+    <form className={styles.form} onSubmit={handleSubmit}>
+      <p className={styles.note}>
+        Enter your password to keep syncing. Your data on this phone is safe
+        meanwhile.
+      </p>
+      <div className={styles.fields}>
+        <input
+          type='password'
+          className={cx(TEXT_INPUT_STYLE, styles.input)}
+          value={password}
+          placeholder='Password'
+          aria-label='Password'
+          aria-invalid={error !== undefined}
+          aria-describedby={error === undefined ? undefined : errorId}
+          autoComplete='current-password'
+          enterKeyHint='go'
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <Button
+          type='submit'
+          variant={ButtonVariant.Primary}
+          disabled={password === '' || isSigningIn}
+        >
+          {isSigningIn ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </div>
+      {error !== undefined && (
+        <p id={errorId} role='alert' className={styles.error}>
+          {error}
+        </p>
+      )}
+    </form>
+  );
+};
+
+/** Signs in and runs the first sync. Returns what went wrong, if anything. */
+async function signIn(
+  accountClient: AccountClient,
+  engine: SyncEngine,
+  username: string,
   password: string,
-  connectWithToken: (token: string) => Promise<SyncPhase>,
-): Promise<SyncPhase> {
+): Promise<string | undefined> {
+  let session: AccountSession;
   try {
-    return await connectWithToken(await createSyncToken(password));
+    session = await accountClient.signIn(username, password);
   } catch (error) {
-    console.error('Turning sync on failed', error);
-    return SyncPhase.Failed;
+    return getAccountErrorMessage(error);
   }
+  const phase = await engine.connect(session.token, session.username);
+  if (phase === SyncPhase.Idle) {
+    return undefined;
+  }
+  // Sync is off again, so the new session is not needed.
+  void accountClient.signOut(session.token);
+  return getConnectError(phase);
 }
 
 function getConnectError(phase: SyncPhase): string {
   switch (phase) {
-    case SyncPhase.Unauthorized:
-      return 'That password is not right.';
     case SyncPhase.Unavailable:
       return 'Cloud sync is not set up at this address.';
     case SyncPhase.Offline:
@@ -198,7 +329,7 @@ function getStatusTitle(phase: SyncPhase): string {
     case SyncPhase.Offline:
       return 'Waiting for a connection';
     case SyncPhase.Unauthorized:
-      return 'Password not accepted';
+      return 'Your sign-in has expired';
     case SyncPhase.Unavailable:
       return 'Not available at this address';
     case SyncPhase.Failed:

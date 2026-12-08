@@ -9,6 +9,7 @@ import {
 } from './types';
 
 const TOKEN = 'token';
+const USERNAME = 'anna';
 const COFFEE_JSON =
   '[{"id":1000,"kind":"expense","label":"Coffee","icon":"coffee"}]';
 
@@ -249,7 +250,7 @@ describe('createStore', () => {
     it('should note every change as still to be sent', () => {
       localStorage.setItem('mm:tx:202611', '[["a1",23,1,1250]]');
       const store = createStore();
-      store.enableSync(TOKEN);
+      store.enableSync(TOKEN, USERNAME);
 
       const added = store.addTransaction({
         day: 20261123,
@@ -270,7 +271,7 @@ describe('createStore', () => {
 
     it('should remember what is still to be sent after a restart', () => {
       const store = createStore();
-      store.enableSync(TOKEN);
+      store.enableSync(TOKEN, USERNAME);
       const added = store.addTransaction({
         day: 20261123,
         categoryId: 1,
@@ -281,14 +282,44 @@ describe('createStore', () => {
 
       expect(restarted.getState().sync).toMatchObject({
         token: TOKEN,
+        username: USERNAME,
         version: null,
         pending: { upsertedTransactionIds: [added?.id] },
       });
     });
 
+    it('should keep what is still to be sent when the session is renewed', () => {
+      const store = createStore();
+      store.enableSync(TOKEN, USERNAME);
+      store.markSynced('v1', store.getGeneration());
+      const added = store.addTransaction({
+        day: 20261123,
+        categoryId: 1,
+        amount: 500,
+      });
+
+      store.renewSyncToken('new-token');
+
+      expect(store.getState().sync).toMatchObject({
+        token: 'new-token',
+        username: USERNAME,
+        version: 'v1',
+        pending: { upsertedTransactionIds: [added?.id] },
+      });
+    });
+
+    it('should treat sync from before accounts as off', () => {
+      localStorage.setItem(
+        'mm:sync',
+        JSON.stringify({ token: TOKEN, version: 'v1', syncedAt: 1 }),
+      );
+
+      expect(createStore().getState().sync).toBeNull();
+    });
+
     it('should not sync a change of theme, which belongs to the device', () => {
       const store = createStore();
-      store.enableSync(TOKEN);
+      store.enableSync(TOKEN, USERNAME);
       const generation = store.getGeneration();
 
       store.updateSettings({ theme: 'dark' as never });
@@ -300,7 +331,7 @@ describe('createStore', () => {
     describe('and a sync finishes', () => {
       it('should have nothing left to send', () => {
         const store = createStore();
-        store.enableSync(TOKEN);
+        store.enableSync(TOKEN, USERNAME);
         store.addTransaction({ day: 20261123, categoryId: 1, amount: 500 });
 
         store.markSynced('v1', store.getGeneration());
@@ -314,7 +345,7 @@ describe('createStore', () => {
 
       it('should keep what changed while the sync was running', () => {
         const store = createStore();
-        store.enableSync(TOKEN);
+        store.enableSync(TOKEN, USERNAME);
         const generation = store.getGeneration();
         const added = store.addTransaction({
           day: 20261123,
@@ -334,7 +365,7 @@ describe('createStore', () => {
   describe('when the cloud copy is brought in', () => {
     it('should take it over on a device that has no data yet', () => {
       const store = createStore();
-      store.enableSync(TOKEN);
+      store.enableSync(TOKEN, USERNAME);
 
       store.applyRemote(
         createSnapshot({
@@ -418,7 +449,7 @@ describe('createStore', () => {
         localStorage.setItem('mm:categories', COFFEE_JSON);
         localStorage.setItem('mm:tx:202611', '[["a1",23,1000,450]]');
         const store = createStore();
-        store.enableSync(TOKEN);
+        store.enableSync(TOKEN, USERNAME);
 
         store.applyRemote(
           createSnapshot({
@@ -486,7 +517,7 @@ function createRemote(id: string, categoryId: number = 1): Transaction {
 /** A store with sync on that already matches the cloud copy "v1". */
 function createSyncedStore(): ReturnType<typeof createStore> {
   const store = createStore();
-  store.enableSync(TOKEN);
+  store.enableSync(TOKEN, USERNAME);
   store.markSynced('v1', store.getGeneration());
   return store;
 }

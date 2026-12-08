@@ -50,7 +50,7 @@ export interface SyncEngine {
    * Turns sync on and runs the first sync. If that does not succeed, sync
    * is turned off again and the phase tells what went wrong.
    */
-  connect: (token: string) => Promise<SyncPhase>;
+  connect: (token: string, username: string) => Promise<SyncPhase>;
   disconnect: () => void;
   syncNow: () => Promise<SyncPhase>;
   /** Starts syncing on its own. Returns a function that stops it. */
@@ -196,8 +196,8 @@ export function createSyncEngine(
         listeners.delete(listener);
       };
     },
-    connect: async (token) => {
-      if (!store.enableSync(token)) {
+    connect: async (token, username) => {
+      if (!store.enableSync(token, username)) {
         return SyncPhase.Failed;
       }
       const phase = await sync();

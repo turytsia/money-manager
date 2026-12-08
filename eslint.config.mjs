@@ -7,6 +7,8 @@ import tseslint from 'typescript-eslint';
 
 const DEFAULT_EXPORT_MESSAGE =
   'Use named exports. Default exports are only allowed in tool config files.';
+const LOCAL_DATABASE_MESSAGE =
+  'PGlite is for local development and tests only. Deployed code uses server/productionApi.ts.';
 
 export default tseslint.config(
   { ignores: ['dist', 'coverage'] },
@@ -67,5 +69,33 @@ export default tseslint.config(
   {
     files: ['public/sw.js'],
     languageOptions: { globals: globals.serviceworker },
+  },
+  {
+    // The deployed functions must never load the local database engine,
+    // or it would be bundled into them.
+    files: ['api/**/*.ts', 'server/**/*.ts'],
+    ignores: [
+      'server/**/*.test.ts',
+      'server/test/**',
+      'server/localApi.ts',
+      'server/db/postgres/pgliteClient.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@electric-sql/pglite',
+                '**/pgliteClient*',
+                '**/localApi*',
+              ],
+              message: LOCAL_DATABASE_MESSAGE,
+            },
+          ],
+        },
+      ],
+    },
   },
 );

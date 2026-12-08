@@ -44,6 +44,15 @@ export function useCategories(): CategoryCatalog {
   );
 }
 
+/** Who is signed in to cloud sync, or null while it is off. */
+export function useSyncUsername(): string | null {
+  const store = useStore();
+  return React.useSyncExternalStore(
+    store.subscribe,
+    () => store.getState().sync?.username ?? null,
+  );
+}
+
 export function useSettings(): Settings {
   const store = useStore();
   return React.useSyncExternalStore(

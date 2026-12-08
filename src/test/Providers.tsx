@@ -26,7 +26,7 @@ export function createProviders(
 
     return (
       <StoreProvider store={store}>
-        <SyncEngineProvider engine={engine}>
+        <SyncEngineProvider engine={engine} accountClient={cloud.accountClient}>
           <ToastProvider>{children}</ToastProvider>
         </SyncEngineProvider>
       </StoreProvider>

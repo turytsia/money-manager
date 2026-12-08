@@ -1,65 +1,47 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AuthStatus, type Authenticator } from './authenticator.js';
-import { createFileStore } from './fileStore.js';
-import {
-  createPasswordAuthenticator,
-  createToken,
-} from './passwordAuthenticator.js';
-import { createSyncHandler, type SyncHandler } from './syncHandler.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ORIGIN, setUpTestApi, signIn } from './test/testApi.js';
 
-const URL = 'https://example.test/api/sync';
-const PASSWORD = 'correct horse battery staple';
+const URL = `${ORIGIN}/api/sync`;
 const DOCUMENT = { app: 'money-manager', version: 2, transactions: [] };
 const CHANGED_DOCUMENT = { ...DOCUMENT, currency: 'EUR' };
 
-describe('createSyncHandler', () => {
-  let directory: string;
-  let handle: SyncHandler;
+describe('the sync API', () => {
+  const context = setUpTestApi({
+    now: () => new Date('2026-11-24T10:00:00Z'),
+  });
+  let token: string;
 
   beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'sync-test-'));
-    handle = createSyncHandler({
-      store: createFileStore(directory),
-      authenticator: createPasswordAuthenticator(PASSWORD),
-      now: () => new Date('2026-11-24T10:00:00Z'),
-    });
-  });
-
-  afterEach(async () => {
-    await rm(directory, { recursive: true, force: true });
+    token = await signIn(context.api);
   });
 
   describe('when the request does not prove who it is from', () => {
-    it('should refuse a wrong password', async () => {
-      const response = await handle(
-        new Request(URL, {
-          headers: { authorization: `Bearer ${createToken('wrong')}` },
+    it('should refuse a request without a session', async () => {
+      const response = await context.api.handle(new Request(URL));
+
+      expect(response.status).toBe(401);
+    });
+
+    it('should refuse a session that does not exist', async () => {
+      token = 'made-up';
+
+      const response = await handle(createRequest('GET'));
+
+      expect(response.status).toBe(401);
+    });
+
+    it('should refuse a session that was signed out', async () => {
+      await handle(
+        new Request(`${ORIGIN}/api/session`, {
+          method: 'DELETE',
+          headers: { authorization: `Bearer ${token}` },
         }),
       );
 
-      expect(response.status).toBe(401);
-    });
-
-    it('should refuse a request without a password', async () => {
-      const response = await handle(new Request(URL));
+      const response = await handle(createRequest('GET'));
 
       expect(response.status).toBe(401);
-    });
-
-    it('should refuse everyone while no password is set on the server', async () => {
-      const unconfigured = createSyncHandler({
-        store: createFileStore(directory),
-        authenticator: createPasswordAuthenticator(undefined),
-      });
-
-      const response = await unconfigured(createRequest('GET'));
-
-      expect(response.status).toBe(503);
-      expect(await response.json()).toEqual({ error: 'not-configured' });
     });
   });
 
@@ -71,7 +53,7 @@ describe('createSyncHandler', () => {
 
   describe('when a document is saved', () => {
     it('should return it with its version on the next fetch', async () => {
-      const saved = await save(handle, DOCUMENT, null);
+      const saved = await save(DOCUMENT, null);
 
       const response = await handle(createRequest('GET'));
 
@@ -84,7 +66,7 @@ describe('createSyncHandler', () => {
     });
 
     it('should not send it again to a device that already has it', async () => {
-      const { version } = await save(handle, DOCUMENT, null);
+      const { version } = await save(DOCUMENT, null);
 
       const response = await handle(
         createRequest('GET', undefined, `?known=${version}`),
@@ -103,13 +85,13 @@ describe('createSyncHandler', () => {
       );
 
       expect(response.status).toBe(200);
-      expect(await readSaved(directory, 'data.json')).toEqual(DOCUMENT);
+      expect(await readSaved()).toEqual(DOCUMENT);
     });
   });
 
   describe('when a device saves without having seen the latest version', () => {
     it('should refuse, so newer changes are not overwritten', async () => {
-      await save(handle, DOCUMENT, null);
+      await save(DOCUMENT, null);
 
       const response = await handle(
         createRequest(
@@ -119,11 +101,11 @@ describe('createSyncHandler', () => {
       );
 
       expect(response.status).toBe(409);
-      expect(await readSaved(directory, 'data.json')).toEqual(DOCUMENT);
+      expect(await readSaved()).toEqual(DOCUMENT);
     });
 
     it('should refuse a first save when a document already exists', async () => {
-      await save(handle, DOCUMENT, null);
+      await save(DOCUMENT, null);
 
       const response = await handle(
         createRequest(
@@ -138,13 +120,16 @@ describe('createSyncHandler', () => {
 
   describe('when a saved document is replaced', () => {
     it('should keep a copy of how it was at the start of the day', async () => {
-      const first = await save(handle, DOCUMENT, null);
-      const second = await save(handle, CHANGED_DOCUMENT, first.version);
-      await save(handle, DOCUMENT, second.version);
+      const first = await save(DOCUMENT, null);
+      const second = await save(CHANGED_DOCUMENT, first.version);
+      await save(DOCUMENT, second.version);
 
-      expect(await readSaved(directory, 'snapshots/2026-11-24.json')).toEqual(
-        DOCUMENT,
+      const copy = await context.database.snapshots.read(
+        context.user.id,
+        '2026-11-24',
       );
+
+      expect(JSON.parse(copy ?? 'null')).toEqual(DOCUMENT);
     });
   });
 
@@ -173,60 +158,53 @@ describe('createSyncHandler', () => {
   });
 
   it('should keep the documents of different users apart', async () => {
-    const authenticator: Authenticator = {
-      authenticate: async (request) => ({
-        status: AuthStatus.Granted,
-        userId: request.headers.get('x-user') ?? 'nobody',
-      }),
-    };
-    const multiUser = createSyncHandler({
-      store: createFileStore(directory),
-      authenticator,
-    });
-    await multiUser(
-      new Request(URL, {
-        method: 'PUT',
-        headers: { 'x-user': 'anna' },
-        body: JSON.stringify({ baseVersion: null, data: DOCUMENT }),
-      }),
-    );
+    await context.api.accounts.createUser('ben', 'another long password');
+    await save(DOCUMENT, null);
+    token = await signIn(context.api, 'ben', 'another long password');
 
-    const response = await multiUser(
-      new Request(URL, { headers: { 'x-user': 'ben' } }),
-    );
+    const response = await handle(createRequest('GET'));
 
     expect(await response.json()).toEqual({ status: 'empty' });
   });
-});
 
-function createRequest(
-  method: string,
-  body?: BodyInit,
-  query: string = '',
-  contentType: string = 'application/json',
-): Request {
-  return new Request(URL + query, {
-    method,
-    headers: {
-      authorization: `Bearer ${createToken(PASSWORD)}`,
-      'content-type': contentType,
-    },
-    body,
+  it('should refuse other methods', async () => {
+    const response = await handle(createRequest('POST', '{}'));
+
+    expect(response.status).toBe(405);
   });
-}
 
-async function save(
-  handle: SyncHandler,
-  data: object,
-  baseVersion: string | null,
-): Promise<{ status: string; version: string }> {
-  const response = await handle(
-    createRequest('PUT', JSON.stringify({ baseVersion, data })),
-  );
-  return response.json();
-}
+  function handle(request: Request): Promise<Response> {
+    return context.api.handle(request);
+  }
 
-async function readSaved(directory: string, file: string): Promise<unknown> {
-  const text = await readFile(join(directory, 'users/default', file), 'utf8');
-  return JSON.parse(text);
-}
+  function createRequest(
+    method: string,
+    body?: BodyInit,
+    query: string = '',
+    contentType: string = 'application/json',
+  ): Request {
+    return new Request(URL + query, {
+      method,
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': contentType,
+      },
+      body,
+    });
+  }
+
+  async function save(
+    data: object,
+    baseVersion: string | null,
+  ): Promise<{ status: string; version: string }> {
+    const response = await handle(
+      createRequest('PUT', JSON.stringify({ baseVersion, data })),
+    );
+    return response.json();
+  }
+
+  async function readSaved(): Promise<unknown> {
+    const document = await context.database.documents.read(context.user.id);
+    return JSON.parse(document?.body ?? 'null');
+  }
+});

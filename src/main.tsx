@@ -6,12 +6,13 @@ import { SyncEngineProvider } from './components/SyncEngineProvider/SyncEnginePr
 import { ToastProvider } from './components/ToastProvider/ToastProvider';
 import { registerServiceWorker } from './utilities/serviceWorker';
 import { createStore } from './utilities/store';
+import { createHttpAccountClient } from './utilities/sync/httpAccountClient';
 import { createHttpSyncProvider } from './utilities/sync/httpSyncProvider';
 import { createSyncEngine } from './utilities/sync/syncEngine';
 import { applyGlobalStyles } from './utilities/theme';
 
 /** Relative, so it works wherever the app is hosted. */
-const SYNC_ENDPOINT = `${import.meta.env.BASE_URL}api/sync`;
+const API_ROOT = `${import.meta.env.BASE_URL}api/`;
 
 function startApp(): void {
   const rootElement = document.getElementById(ROOT_ELEMENT_ID);
@@ -28,14 +29,17 @@ function startApp(): void {
   // This is the one place that picks where cloud sync talks to. Another
   // service only needs another provider here.
   const syncEngine = createSyncEngine(store, (token) =>
-    createHttpSyncProvider(SYNC_ENDPOINT, token),
+    createHttpSyncProvider(`${API_ROOT}sync`, token),
   );
   syncEngine.start();
 
   createRoot(rootElement).render(
     <React.StrictMode>
       <StoreProvider store={store}>
-        <SyncEngineProvider engine={syncEngine}>
+        <SyncEngineProvider
+          engine={syncEngine}
+          accountClient={createHttpAccountClient(API_ROOT)}
+        >
           <ToastProvider>
             <App />
           </ToastProvider>
