@@ -16,32 +16,6 @@ const SCREENS: ReadonlyArray<ScreenDefinition> = [
   { tab: Tab.Settings, Screen: SettingsScreen },
 ];
 
-const styles = {
-  root: css`
-    position: relative;
-    max-width: var(--content-width);
-    height: 100%;
-    margin: 0 auto;
-    overflow: hidden;
-    background: var(--color-bg);
-
-    @media (min-width: 600px) {
-      border-inline: 1px solid var(--color-border);
-    }
-  `,
-  // An installed iPhone app draws under the status bar, whose text is always
-  // white. This strip keeps that text readable in the light theme as well.
-  statusBar: css`
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 20;
-    height: var(--safe-top);
-    background: #000000;
-  `,
-};
-
 interface ScreenDefinition {
   tab: Tab;
   Screen: React.FC;
@@ -73,4 +47,30 @@ export const App: React.FC = () => {
       <TabBar selectedTab={selectedTab} onSelect={setSelectedTab} />
     </div>
   );
+};
+
+const styles = {
+  root: css`
+    position: relative;
+    max-width: var(--content-width);
+    height: 100%;
+    margin: 0 auto;
+    overflow: hidden;
+    background: var(--color-bg);
+
+    @media (min-width: 600px) {
+      border-inline: 1px solid var(--color-border);
+    }
+  `,
+  // An installed iPhone app draws under the status bar, whose text is always
+  // white. This strip keeps that text readable in the light theme as well.
+  statusBar: css`
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    height: var(--safe-top);
+    background: #000000;
+  `,
 };

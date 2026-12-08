@@ -2,6 +2,23 @@ import * as React from 'react';
 import { css, cx } from '@emotion/css';
 import { CARD_STYLE, LABEL_STYLE } from '../../utilities/styles';
 
+export interface SettingsSectionProps {
+  title: string;
+  children: React.ReactNode;
+}
+
+export const SettingsSection: React.FC<SettingsSectionProps> = ({
+  title,
+  children,
+}) => {
+  return (
+    <section className={styles.root}>
+      <h2 className={styles.title}>{title}</h2>
+      <div className={styles.card}>{children}</div>
+    </section>
+  );
+};
+
 const styles = {
   root: css`
     margin-bottom: 24px;
@@ -21,21 +38,4 @@ const styles = {
       padding: 14px;
     `,
   ),
-};
-
-export interface SettingsSectionProps {
-  title: string;
-  children: React.ReactNode;
-}
-
-export const SettingsSection: React.FC<SettingsSectionProps> = ({
-  title,
-  children,
-}) => {
-  return (
-    <section className={styles.root}>
-      <h2 className={styles.title}>{title}</h2>
-      <div className={styles.card}>{children}</div>
-    </section>
-  );
 };

@@ -41,107 +41,16 @@ const KIND_OPTIONS: ReadonlyArray<SegmentedOption<TransactionKind>> = [
   { value: TransactionKind.Income, label: 'Income' },
 ];
 
-const CONFIRMATION = keyframes`
-  0% {
-    opacity: 0;
-  }
-  12%, 70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-`;
-
-const styles = {
-  // Fills the space it is given, top to bottom. The keypad and the save
-  // button sit at the bottom and never move or get covered.
-  root: css`
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 10px;
-    min-height: 0;
-  `,
-  // Everything above the keypad. It takes whatever height is left: the
-  // amount grows into spare room, the categories give room back, and on a
-  // screen too small for even that, this part scrolls.
-  fields: css`
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 10px;
-    min-height: 0;
-    /* Widened to the screen edges so the amount's backdrop is not cut off. */
-    margin: 0 -16px;
-    padding: 0 16px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  `,
-  header: css`
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 36px;
-  `,
-  title: css`
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.04em;
-  `,
-  actions: css`
-    display: flex;
-    flex-shrink: 0;
-    gap: 8px;
-  `,
-  action: css`
-    height: 48px;
-  `,
-  deleteButton: css`
-    width: 48px;
-    height: 48px;
-    padding: 0;
-  `,
-  // Briefly covers the button after a save, as feedback right where the
-  // thumb is. It is removed again once its animation has played.
-  confirmation: css`
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: var(--color-fg);
-    color: var(--color-inverse-fg);
-    pointer-events: none;
-    animation: ${CONFIRMATION} 1100ms ease both;
-  `,
-};
-
 export interface TransactionFormProps {
   /** When given, the form edits this transaction instead of adding one. */
   transaction?: Transaction;
-  /** Extra information shown under the amount. */
   caption?: React.ReactNode;
   /** Saves the transaction and returns whether that worked. */
   onSubmit: (input: TransactionInput) => boolean;
   onDelete?: () => void;
 }
 
-/**
- * The amount, date and category of one transaction. Entry needs as few taps
- * as possible: type the amount, pick a category, save. The date starts on
- * today and the category on the one used last.
- */
+/** Entry takes as few taps as possible: amount, category, save. */
 export const TransactionForm: React.FC<TransactionFormProps> = ({
   transaction,
   caption,
@@ -232,7 +141,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     }
   });
 
-  // Lets the amount be typed on a hardware keyboard too.
   React.useEffect(() => {
     const listener = (event: KeyboardEvent): void => handleKeyDown(event);
     window.addEventListener('keydown', listener);
@@ -312,6 +220,92 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   );
 };
 
+const CONFIRMATION = keyframes`
+  0% {
+    opacity: 0;
+  }
+  12%, 70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+`;
+
+const styles = {
+  // Fills the space it is given, top to bottom. The keypad and the save
+  // button sit at the bottom and never move or get covered.
+  root: css`
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  `,
+  // Everything above the keypad. It takes whatever height is left: the
+  // amount grows into spare room, the categories give room back, and on a
+  // screen too small for even that, this part scrolls.
+  fields: css`
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    /* Widened to the screen edges so the amount's backdrop is not cut off. */
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  `,
+  header: css`
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+  `,
+  title: css`
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.04em;
+  `,
+  actions: css`
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+  `,
+  action: css`
+    height: 48px;
+  `,
+  deleteButton: css`
+    width: 48px;
+    height: 48px;
+    padding: 0;
+  `,
+  // Briefly covers the button after a save, as feedback right where the
+  // thumb is. It is removed again once its animation has played.
+  confirmation: css`
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--color-fg);
+    color: var(--color-inverse-fg);
+    pointer-events: none;
+    animation: ${CONFIRMATION} 1100ms ease both;
+  `,
+};
+
 function getTitle(isEditing: boolean, kind: TransactionKind): string {
   if (isEditing) {
     return 'Edit transaction';
@@ -341,10 +335,6 @@ function isSelectable(
   return isOffered || categoryId === keptCategoryId;
 }
 
-/**
- * Starts on the category of the most recent transaction of that kind,
- * skipping categories that have been turned off.
- */
 function getLastUsedCategoryId(
   transactions: ReadonlyArray<Transaction>,
   kind: TransactionKind,

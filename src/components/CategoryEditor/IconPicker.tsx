@@ -7,6 +7,37 @@ import {
   type CategoryIconName,
 } from '../../utilities/categoryIcons';
 
+export interface IconPickerProps {
+  value: CategoryIconName;
+  onChange: (icon: CategoryIconName) => void;
+}
+
+export const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
+  return (
+    <div role='radiogroup' aria-label='Icon' className={styles.root}>
+      {CATEGORY_ICON_NAMES.map((name) => {
+        const Icon = CATEGORY_ICONS[name];
+        return (
+          <button
+            key={name}
+            type='button'
+            role='radio'
+            aria-checked={name === value}
+            aria-label={getIconLabel(name)}
+            className={cx(
+              styles.option,
+              name === value && styles.optionSelected,
+            )}
+            onClick={() => onChange(name)}
+          >
+            <Icon size={ICON_SIZE} strokeWidth={1.75} aria-hidden='true' />
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
 const ICON_SIZE = 20;
 
 const styles = {
@@ -39,35 +70,4 @@ const styles = {
     background: var(--color-surface-raised);
     color: var(--color-fg);
   `,
-};
-
-export interface IconPickerProps {
-  value: CategoryIconName;
-  onChange: (icon: CategoryIconName) => void;
-}
-
-export const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
-  return (
-    <div role='radiogroup' aria-label='Icon' className={styles.root}>
-      {CATEGORY_ICON_NAMES.map((name) => {
-        const Icon = CATEGORY_ICONS[name];
-        return (
-          <button
-            key={name}
-            type='button'
-            role='radio'
-            aria-checked={name === value}
-            aria-label={getIconLabel(name)}
-            className={cx(
-              styles.option,
-              name === value && styles.optionSelected,
-            )}
-            onClick={() => onChange(name)}
-          >
-            <Icon size={ICON_SIZE} strokeWidth={1.75} aria-hidden='true' />
-          </button>
-        );
-      })}
-    </div>
-  );
 };

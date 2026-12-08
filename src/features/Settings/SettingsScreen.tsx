@@ -30,55 +30,6 @@ const IS_INSTALLED =
   (typeof window.matchMedia === 'function' &&
     window.matchMedia('(display-mode: standalone)').matches);
 
-const styles = {
-  field: css`
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 15px;
-    font-weight: 500;
-    white-space: nowrap;
-  `,
-  selectWrapper: css`
-    position: relative;
-    display: flex;
-    align-items: center;
-    color: var(--color-fg-secondary);
-  `,
-  // 16px text stops iOS from zooming the page in when the field is focused.
-  select: css`
-    max-width: 172px;
-    height: 36px;
-    padding: 0 30px 0 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-s);
-    background: var(--color-bg);
-    color: var(--color-fg);
-    font-size: 16px;
-    text-overflow: ellipsis;
-    -webkit-appearance: none;
-    appearance: none;
-  `,
-  selectIcon: css`
-    position: absolute;
-    right: 9px;
-    pointer-events: none;
-  `,
-  note: css`
-    color: var(--color-fg-secondary);
-    font-size: 13px;
-  `,
-  footer: css`
-    margin-top: 8px;
-    color: var(--color-fg-tertiary);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    text-align: center;
-  `,
-};
-
 export const SettingsScreen: React.FC = () => {
   const store = useStore();
   const { theme, currency } = useSettings();
@@ -136,4 +87,53 @@ export const SettingsScreen: React.FC = () => {
       <p className={styles.footer}>Money Manager {__APP_VERSION__}</p>
     </section>
   );
+};
+
+const styles = {
+  field: css`
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+  `,
+  selectWrapper: css`
+    position: relative;
+    display: flex;
+    align-items: center;
+    color: var(--color-fg-secondary);
+  `,
+  // 16px text stops iOS from zooming the page in when the field is focused.
+  select: css`
+    max-width: 172px;
+    height: 36px;
+    padding: 0 30px 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-s);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-size: 16px;
+    text-overflow: ellipsis;
+    -webkit-appearance: none;
+    appearance: none;
+  `,
+  selectIcon: css`
+    position: absolute;
+    right: 9px;
+    pointer-events: none;
+  `,
+  note: css`
+    color: var(--color-fg-secondary);
+    font-size: 13px;
+  `,
+  footer: css`
+    margin-top: 8px;
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-align: center;
+  `,
 };

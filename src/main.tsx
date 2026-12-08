@@ -10,12 +10,8 @@ import { createHttpSyncProvider } from './utilities/sync/httpSyncProvider';
 import { createSyncEngine } from './utilities/sync/syncEngine';
 import { applyGlobalStyles } from './utilities/theme';
 
-const ROOT_ELEMENT_ID = 'root';
-
 /** Relative, so it works wherever the app is hosted. */
 const SYNC_ENDPOINT = `${import.meta.env.BASE_URL}api/sync`;
-const KEYBOARD_INSET_PROPERTY = '--keyboard-inset';
-const VISIBLE_HEIGHT_PROPERTY = '--visible-height';
 
 function startApp(): void {
   const rootElement = document.getElementById(ROOT_ELEMENT_ID);
@@ -49,6 +45,8 @@ function startApp(): void {
   );
 }
 
+const ROOT_ELEMENT_ID = 'root';
+
 /** iOS only shows pressed (`:active`) styles once a touch listener exists. */
 function enablePressedStates(): void {
   document.addEventListener('touchstart', () => undefined, { passive: true });
@@ -80,6 +78,9 @@ function trackOnScreenKeyboard(): void {
   viewport.addEventListener('scroll', update);
   update();
 }
+
+const KEYBOARD_INSET_PROPERTY = '--keyboard-inset';
+const VISIBLE_HEIGHT_PROPERTY = '--visible-height';
 
 /** Asks the browser not to clear saved data when the device runs low. */
 function protectSavedData(): void {

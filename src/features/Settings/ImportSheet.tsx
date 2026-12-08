@@ -14,24 +14,6 @@ import type { ParsedBackup } from '../../utilities/backup';
 import { formatCount } from '../../utilities/text';
 import { ImportMode } from '../../utilities/types';
 
-const styles = {
-  title: css`
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-  `,
-  description: css`
-    margin: 6px 0 20px;
-    color: var(--color-fg-secondary);
-    font-size: 14px;
-  `,
-  actions: css`
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  `,
-};
-
 export interface ImportSheetProps {
   backup: ParsedBackup;
   onClose: () => void;
@@ -41,7 +23,6 @@ interface ImportOptionsProps {
   backup: ParsedBackup;
 }
 
-/** Asks how a backup should be brought in before anything is changed. */
 export const ImportSheet: React.FC<ImportSheetProps> = ({
   backup,
   onClose,
@@ -102,6 +83,24 @@ const ImportOptions: React.FC<ImportOptionsProps> = ({ backup }) => {
       </div>
     </>
   );
+};
+
+const styles = {
+  title: css`
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  `,
+  description: css`
+    margin: 6px 0 20px;
+    color: var(--color-fg-secondary);
+    font-size: 14px;
+  `,
+  actions: css`
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  `,
 };
 
 function getDescription(

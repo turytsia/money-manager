@@ -2,6 +2,50 @@ import * as React from 'react';
 import { css, cx } from '@emotion/css';
 import type { LucideIcon } from 'lucide-react';
 
+export interface SegmentedOption<T extends string> {
+  value: T;
+  label: string;
+  icon?: LucideIcon;
+}
+
+export interface SegmentedControlProps<T extends string> {
+  label: string;
+  options: ReadonlyArray<SegmentedOption<T>>;
+  value: T;
+  isCompact?: boolean;
+  onChange: (value: T) => void;
+}
+
+export function SegmentedControl<T extends string>({
+  label,
+  options,
+  value,
+  isCompact = false,
+  onChange,
+}: SegmentedControlProps<T>): React.ReactElement {
+  return (
+    <div role='radiogroup' aria-label={label} className={styles.root}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type='button'
+          role='radio'
+          aria-checked={option.value === value}
+          className={cx(
+            styles.option,
+            isCompact && styles.optionCompact,
+            option.value === value && styles.optionSelected,
+          )}
+          onClick={() => onChange(option.value)}
+        >
+          {option.icon && <option.icon size={ICON_SIZE} aria-hidden='true' />}
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const ICON_SIZE = 15;
 
 const styles = {
@@ -41,48 +85,3 @@ const styles = {
     color: var(--color-fg);
   `,
 };
-
-export interface SegmentedOption<T extends string> {
-  value: T;
-  label: string;
-  icon?: LucideIcon;
-}
-
-export interface SegmentedControlProps<T extends string> {
-  /** Names the group for screen readers. It is not shown. */
-  label: string;
-  options: ReadonlyArray<SegmentedOption<T>>;
-  value: T;
-  isCompact?: boolean;
-  onChange: (value: T) => void;
-}
-
-export function SegmentedControl<T extends string>({
-  label,
-  options,
-  value,
-  isCompact = false,
-  onChange,
-}: SegmentedControlProps<T>): React.ReactElement {
-  return (
-    <div role='radiogroup' aria-label={label} className={styles.root}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type='button'
-          role='radio'
-          aria-checked={option.value === value}
-          className={cx(
-            styles.option,
-            isCompact && styles.optionCompact,
-            option.value === value && styles.optionSelected,
-          )}
-          onClick={() => onChange(option.value)}
-        >
-          {option.icon && <option.icon size={ICON_SIZE} aria-hidden='true' />}
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}

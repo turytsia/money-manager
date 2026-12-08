@@ -15,22 +15,6 @@ import { SCREEN_STYLE } from '../../utilities/styles';
 import type { TransactionInput } from '../../utilities/types';
 import { SpendingSummary } from './SpendingSummary';
 
-const styles = {
-  // The form fills the space between the status bar and the tab bar
-  // exactly, so its save button can never end up under the tab bar.
-  root: cx(
-    SCREEN_STYLE,
-    css`
-      display: flex;
-      flex-direction: column;
-      padding-top: calc(var(--safe-top) + 12px);
-      padding-bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 10px);
-      overflow: hidden;
-    `,
-  ),
-};
-
-/** The first screen of the app: add an expense or income in a few taps. */
 export const EntryScreen: React.FC = () => {
   const store = useStore();
   const showToast = useToast();
@@ -59,4 +43,19 @@ export const EntryScreen: React.FC = () => {
       <TransactionForm caption={<SpendingSummary />} onSubmit={handleSubmit} />
     </section>
   );
+};
+
+const styles = {
+  // The form fills the space between the status bar and the tab bar
+  // exactly, so its save button can never end up under the tab bar.
+  root: cx(
+    SCREEN_STYLE,
+    css`
+      display: flex;
+      flex-direction: column;
+      padding-top: calc(var(--safe-top) + 12px);
+      padding-bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 10px);
+      overflow: hidden;
+    `,
+  ),
 };

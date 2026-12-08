@@ -1,6 +1,43 @@
 import * as React from 'react';
 import { css, cx } from '@emotion/css';
 
+export enum ButtonVariant {
+  Primary = 'primary',
+  Secondary = 'secondary',
+  Danger = 'danger',
+}
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  isLarge?: boolean;
+  isBlock?: boolean;
+}
+
+export const Button: React.FC<ButtonProps> = ({
+  variant = ButtonVariant.Secondary,
+  isLarge = false,
+  isBlock = false,
+  className,
+  children,
+  ...buttonProps
+}) => {
+  return (
+    <button
+      type='button'
+      className={cx(
+        styles.base,
+        styles[variant],
+        isLarge && styles.large,
+        isBlock && styles.block,
+        className,
+      )}
+      {...buttonProps}
+    >
+      {children}
+    </button>
+  );
+};
+
 const styles = {
   base: css`
     position: relative;
@@ -81,42 +118,4 @@ const styles = {
       color: var(--color-fg-tertiary);
     }
   `,
-};
-
-export enum ButtonVariant {
-  Primary = 'primary',
-  Secondary = 'secondary',
-  Danger = 'danger',
-}
-
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  isLarge?: boolean;
-  /** Stretches the button to fill the space it is given. */
-  isBlock?: boolean;
-}
-
-export const Button: React.FC<ButtonProps> = ({
-  variant = ButtonVariant.Secondary,
-  isLarge = false,
-  isBlock = false,
-  className,
-  children,
-  ...buttonProps
-}) => {
-  return (
-    <button
-      type='button'
-      className={cx(
-        styles.base,
-        styles[variant],
-        isLarge && styles.large,
-        isBlock && styles.block,
-        className,
-      )}
-      {...buttonProps}
-    >
-      {children}
-    </button>
-  );
 };

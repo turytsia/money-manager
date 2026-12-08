@@ -18,23 +18,6 @@ import {
 } from '../../utilities/types';
 import { useToday } from '../../utilities/useToday';
 
-const styles = {
-  root: css`
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px 10px;
-  `,
-  value: css`
-    color: var(--color-fg);
-    font-weight: 600;
-  `,
-  separator: css`
-    color: var(--color-fg-tertiary);
-  `,
-};
-
-/** What has been spent today and this month, shown while adding. */
 export const SpendingSummary: React.FC = () => {
   const transactions = useTransactions();
   const categories = useCategories();
@@ -68,6 +51,22 @@ export const SpendingSummary: React.FC = () => {
       </span>
     </p>
   );
+};
+
+const styles = {
+  root: css`
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 10px;
+  `,
+  value: css`
+    color: var(--color-fg);
+    font-weight: 600;
+  `,
+  separator: css`
+    color: var(--color-fg-tertiary);
+  `,
 };
 
 function getSpent(

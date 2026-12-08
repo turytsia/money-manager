@@ -2,6 +2,44 @@ import * as React from 'react';
 import { css, cx, keyframes } from '@emotion/css';
 import { formatAmountText } from '../../utilities/amountInput';
 
+export interface AmountDisplayProps {
+  /** The amount as typed, for example "12.5". Empty when nothing is typed. */
+  text: string;
+  symbol: string;
+  caption?: React.ReactNode;
+}
+
+export const AmountDisplay: React.FC<AmountDisplayProps> = ({
+  text,
+  symbol,
+  caption,
+}) => {
+  const formatted = formatAmountText(text);
+
+  return (
+    <div className={styles.root}>
+      <output
+        aria-label='Amount'
+        className={cx(
+          styles.amount,
+          formatted.length >= MEDIUM_SIZE_LENGTH && styles.amountMedium,
+          formatted.length >= SMALL_SIZE_LENGTH && styles.amountSmall,
+          text === '' && styles.amountEmpty,
+        )}
+      >
+        <span className={styles.symbol}>{symbol}</span>
+        {[...formatted].map((character, index) => (
+          <span key={index} className={styles.digit}>
+            {character}
+          </span>
+        ))}
+        <span className={styles.caret} aria-hidden='true' />
+      </output>
+      <div className={styles.caption}>{caption}</div>
+    </div>
+  );
+};
+
 // Longer amounts step down in size so they always fit on one line.
 const MEDIUM_SIZE_LENGTH = 7;
 const SMALL_SIZE_LENGTH = 10;
@@ -121,42 +159,4 @@ const styles = {
     color: var(--color-fg-secondary);
     font-size: 13px;
   `,
-};
-
-export interface AmountDisplayProps {
-  /** The amount as typed, for example "12.5". Empty when nothing is typed. */
-  text: string;
-  symbol: string;
-  caption?: React.ReactNode;
-}
-
-export const AmountDisplay: React.FC<AmountDisplayProps> = ({
-  text,
-  symbol,
-  caption,
-}) => {
-  const formatted = formatAmountText(text);
-
-  return (
-    <div className={styles.root}>
-      <output
-        aria-label='Amount'
-        className={cx(
-          styles.amount,
-          formatted.length >= MEDIUM_SIZE_LENGTH && styles.amountMedium,
-          formatted.length >= SMALL_SIZE_LENGTH && styles.amountSmall,
-          text === '' && styles.amountEmpty,
-        )}
-      >
-        <span className={styles.symbol}>{symbol}</span>
-        {[...formatted].map((character, index) => (
-          <span key={index} className={styles.digit}>
-            {character}
-          </span>
-        ))}
-        <span className={styles.caret} aria-hidden='true' />
-      </output>
-      <div className={styles.caption}>{caption}</div>
-    </div>
-  );
 };

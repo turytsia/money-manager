@@ -25,127 +25,6 @@ import { ToastTone, useToast } from '../ToastProvider/ToastProvider';
 import { IconPicker } from './IconPicker';
 
 const SAVE_FAILED_MESSAGE = 'Could not save. Storage may be full.';
-const NAME_INPUT_ID = 'category-name';
-const ERROR_ID = 'category-name-error';
-
-const styles = {
-  form: css`
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  `,
-  // Stays at the top while the icons scroll, so Save is always in reach.
-  header: css`
-    position: sticky;
-    top: -8px;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 8px;
-    margin: -8px -16px 0;
-    padding: 8px 16px;
-    background: var(--color-surface);
-  `,
-  cancel: css`
-    justify-self: start;
-    height: 36px;
-    color: var(--color-fg-secondary);
-    font-size: 15px;
-
-    &:active {
-      color: var(--color-fg);
-    }
-  `,
-  title: css`
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  `,
-  save: css`
-    justify-self: end;
-    height: 36px;
-    padding: 0 16px;
-  `,
-  field: css`
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  `,
-  inputWrapper: css`
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 56px;
-    padding: 0 14px 0 10px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-m);
-    background: var(--color-bg);
-    transition:
-      border-color 150ms ease,
-      box-shadow 150ms ease;
-
-    &:focus-within {
-      border-color: var(--color-fg);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-fg) 12%, transparent);
-    }
-  `,
-  inputWrapperInvalid: css`
-    border-color: var(--color-danger);
-  `,
-  preview: css`
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--color-surface-raised);
-  `,
-  // 16px or larger stops iOS from zooming in when the field is focused.
-  input: css`
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    outline: none;
-    background: transparent;
-    font-size: 17px;
-    font-weight: 500;
-
-    &::placeholder {
-      color: var(--color-fg-tertiary);
-    }
-  `,
-  counter: css`
-    color: var(--color-fg-tertiary);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-  `,
-  error: css`
-    margin-top: -8px;
-    color: var(--color-danger);
-    font-size: 13px;
-  `,
-  confirmation: css`
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  `,
-  confirmationTitle: css`
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-  `,
-  confirmationText: css`
-    margin-bottom: 12px;
-    color: var(--color-fg-secondary);
-    font-size: 14px;
-  `,
-};
 
 export interface CategoryEditorSheetProps {
   /** The category to edit. Leave out to create a new one. */
@@ -167,7 +46,6 @@ interface DeleteConfirmationProps {
   onCancel: () => void;
 }
 
-/** Creates a custom category, or edits or deletes one. */
 export const CategoryEditorSheet: React.FC<CategoryEditorSheetProps> = ({
   category,
   kind = TransactionKind.Expense,
@@ -318,6 +196,9 @@ const CategoryEditor: React.FC<CategoryEditorProps> = ({
   );
 };
 
+const NAME_INPUT_ID = 'category-name';
+const ERROR_ID = 'category-name-error';
+
 const DeleteConfirmation: React.FC<DeleteConfirmationProps> = ({
   category,
   onCancel,
@@ -357,4 +238,123 @@ const DeleteConfirmation: React.FC<DeleteConfirmationProps> = ({
       </Button>
     </div>
   );
+};
+
+const styles = {
+  form: css`
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  `,
+  // Stays at the top while the icons scroll, so Save is always in reach.
+  header: css`
+    position: sticky;
+    top: -8px;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    margin: -8px -16px 0;
+    padding: 8px 16px;
+    background: var(--color-surface);
+  `,
+  cancel: css`
+    justify-self: start;
+    height: 36px;
+    color: var(--color-fg-secondary);
+    font-size: 15px;
+
+    &:active {
+      color: var(--color-fg);
+    }
+  `,
+  title: css`
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  `,
+  save: css`
+    justify-self: end;
+    height: 36px;
+    padding: 0 16px;
+  `,
+  field: css`
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  `,
+  inputWrapper: css`
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 56px;
+    padding: 0 14px 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-m);
+    background: var(--color-bg);
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+
+    &:focus-within {
+      border-color: var(--color-fg);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-fg) 12%, transparent);
+    }
+  `,
+  inputWrapperInvalid: css`
+    border-color: var(--color-danger);
+  `,
+  preview: css`
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--color-surface-raised);
+  `,
+  // 16px or larger stops iOS from zooming in when the field is focused.
+  input: css`
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font-size: 17px;
+    font-weight: 500;
+
+    &::placeholder {
+      color: var(--color-fg-tertiary);
+    }
+  `,
+  counter: css`
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  `,
+  error: css`
+    margin-top: -8px;
+    color: var(--color-danger);
+    font-size: 13px;
+  `,
+  confirmation: css`
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  `,
+  confirmationTitle: css`
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  `,
+  confirmationText: css`
+    margin-bottom: 12px;
+    color: var(--color-fg-secondary);
+    font-size: 14px;
+  `,
 };

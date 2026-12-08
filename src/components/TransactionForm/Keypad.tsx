@@ -13,36 +13,6 @@ const KEY_LABELS: Partial<Record<KeypadKey, string>> = {
   [BACKSPACE_KEY]: 'Delete last digit',
 };
 
-const styles = {
-  root: css`
-    display: grid;
-    flex-shrink: 0;
-    grid-template-columns: repeat(3, 1fr);
-    /* About the size of the iPhone's own number pad, smaller on short screens. */
-    grid-auto-rows: clamp(40px, 5.4dvh, 46px);
-    gap: 6px;
-  `,
-  key: css`
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    background: var(--color-surface);
-    font-size: 22px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    transition:
-      background-color 80ms ease,
-      transform 80ms ease;
-
-    &:active {
-      background: var(--color-surface-raised);
-      transform: scale(0.97);
-    }
-  `,
-};
-
 export interface KeypadProps {
   onKey: (key: KeypadKey) => void;
 }
@@ -71,4 +41,34 @@ export const Keypad: React.FC<KeypadProps> = ({ onKey }) => {
       ))}
     </div>
   );
+};
+
+const styles = {
+  root: css`
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: repeat(3, 1fr);
+    /* About the size of the iPhone's own number pad, smaller on short screens. */
+    grid-auto-rows: clamp(40px, 5.4dvh, 46px);
+    gap: 6px;
+  `,
+  key: css`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-surface);
+    font-size: 22px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    transition:
+      background-color 80ms ease,
+      transform 80ms ease;
+
+    &:active {
+      background: var(--color-surface-raised);
+      transform: scale(0.97);
+    }
+  `,
 };

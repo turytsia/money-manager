@@ -18,40 +18,6 @@ import { createSyncToken } from '../../utilities/sync/token';
 import { formatCount } from '../../utilities/text';
 import { SettingsSection } from './SettingsSection';
 
-const ERROR_ID = 'erase-password-error';
-
-const styles = {
-  title: css`
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-  `,
-  description: css`
-    margin: 6px 0 20px;
-    color: var(--color-fg-secondary);
-    font-size: 14px;
-  `,
-  password: css`
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 20px;
-  `,
-  note: css`
-    font-size: 14px;
-    font-weight: 500;
-  `,
-  error: css`
-    color: var(--color-danger);
-    font-size: 13px;
-  `,
-  actions: css`
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  `,
-};
-
 interface EraseConfirmationProps {
   transactionCount: number;
   categoryCount: number;
@@ -186,7 +152,40 @@ const EraseConfirmation: React.FC<EraseConfirmationProps> = ({
   );
 };
 
-/** Returns what is wrong with the password, or undefined when it is right. */
+const ERROR_ID = 'erase-password-error';
+
+const styles = {
+  title: css`
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  `,
+  description: css`
+    margin: 6px 0 20px;
+    color: var(--color-fg-secondary);
+    font-size: 14px;
+  `,
+  password: css`
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+  `,
+  note: css`
+    font-size: 14px;
+    font-weight: 500;
+  `,
+  error: css`
+    color: var(--color-danger);
+    font-size: 13px;
+  `,
+  actions: css`
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  `,
+};
+
 async function getPasswordError(
   password: string,
   token: string,

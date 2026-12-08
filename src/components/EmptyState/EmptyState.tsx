@@ -2,6 +2,28 @@ import * as React from 'react';
 import { css } from '@emotion/css';
 import type { LucideIcon } from 'lucide-react';
 
+export interface EmptyStateProps {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+}
+
+export const EmptyState: React.FC<EmptyStateProps> = ({
+  icon: Icon,
+  title,
+  description,
+}) => {
+  return (
+    <div className={styles.root}>
+      <span className={styles.icon}>
+        <Icon size={ICON_SIZE} strokeWidth={1.75} aria-hidden='true' />
+      </span>
+      <h2 className={styles.title}>{title}</h2>
+      <p className={styles.description}>{description}</p>
+    </div>
+  );
+};
+
 const ICON_SIZE = 22;
 
 const styles = {
@@ -35,26 +57,4 @@ const styles = {
     color: var(--color-fg-secondary);
     font-size: 14px;
   `,
-};
-
-export interface EmptyStateProps {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-}
-
-export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon: Icon,
-  title,
-  description,
-}) => {
-  return (
-    <div className={styles.root}>
-      <span className={styles.icon}>
-        <Icon size={ICON_SIZE} strokeWidth={1.75} aria-hidden='true' />
-      </span>
-      <h2 className={styles.title}>{title}</h2>
-      <p className={styles.description}>{description}</p>
-    </div>
-  );
 };

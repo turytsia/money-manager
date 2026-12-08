@@ -33,6 +33,12 @@ export function createVercelBlobStore(): DocumentStore {
 
   async function read(key: string): Promise<StoredDocument | null> {
     try {
+      // The version has to come from `head`, like the ones `readVersion` and
+      // `write` give. A download's own ETag header is not guaranteed to be the
+      // same string, and a version that never matches makes every save look
+      // like a conflict. Asking first means a change in between only makes
+      // the next save conflict, never overwrite.
+      const { etag } = await head(key);
       // Skipping the cache matters: a cached copy can be a minute old.
       const result = await get(key, { access: ACCESS, useCache: false });
       if (!result || result.statusCode !== 200) {
@@ -40,7 +46,7 @@ export function createVercelBlobStore(): DocumentStore {
       }
       return {
         body: await new Response(result.stream).text(),
-        version: result.blob.etag,
+        version: etag,
       };
     } catch (error) {
       if (error instanceof BlobNotFoundError) {

@@ -21,90 +21,8 @@ const KIND_OPTIONS: ReadonlyArray<SegmentedOption<TransactionKind>> = [
   { value: TransactionKind.Income, label: 'Income' },
 ];
 
-const styles = {
-  root: css`
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  `,
-  // Stays at the top while the list scrolls, so Done is always in reach.
-  header: css`
-    position: sticky;
-    top: -8px;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: -8px -16px 0;
-    padding: 8px 16px;
-    background: var(--color-surface);
-  `,
-  title: css`
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-  `,
-  done: css`
-    height: 36px;
-    padding: 0 16px;
-  `,
-  hint: css`
-    color: var(--color-fg-secondary);
-    font-size: 13px;
-  `,
-  list: cx(
-    CARD_STYLE,
-    css`
-      overflow: hidden;
-      background: var(--color-bg);
-    `,
-  ),
-  row: css`
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 56px;
-    padding: 8px 14px 8px 10px;
-
-    & + & {
-      border-top: 1px solid var(--color-border);
-    }
-  `,
-  name: css`
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 15px;
-    font-weight: 500;
-    transition: color 150ms ease;
-  `,
-  nameHidden: css`
-    color: var(--color-fg-tertiary);
-  `,
-  editButton: css`
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    color: var(--color-fg-secondary);
-
-    &:active {
-      background: var(--color-surface-raised);
-      color: var(--color-fg);
-    }
-  `,
-};
-
 export interface CategoryManagerSheetProps {
-  /** Which type of categories is shown first. */
   initialKind?: TransactionKind;
-  /** Called when a category is created from this sheet. */
   onCreated?: (category: CustomCategory) => void;
   onClose: () => void;
 }
@@ -128,10 +46,6 @@ interface EditorTarget {
   category?: Category;
 }
 
-/**
- * Where the list of categories is made your own: turn off the ones you do
- * not use, and add, rename or delete your own.
- */
 export const CategoryManagerSheet: React.FC<CategoryManagerSheetProps> = ({
   initialKind = TransactionKind.Expense,
   onCreated,
@@ -254,4 +168,84 @@ const CategoryRow: React.FC<CategoryRowProps> = ({
       />
     </div>
   );
+};
+
+const styles = {
+  root: css`
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  `,
+  // Stays at the top while the list scrolls, so Done is always in reach.
+  header: css`
+    position: sticky;
+    top: -8px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: -8px -16px 0;
+    padding: 8px 16px;
+    background: var(--color-surface);
+  `,
+  title: css`
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  `,
+  done: css`
+    height: 36px;
+    padding: 0 16px;
+  `,
+  hint: css`
+    color: var(--color-fg-secondary);
+    font-size: 13px;
+  `,
+  list: cx(
+    CARD_STYLE,
+    css`
+      overflow: hidden;
+      background: var(--color-bg);
+    `,
+  ),
+  row: css`
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 14px 8px 10px;
+
+    & + & {
+      border-top: 1px solid var(--color-border);
+    }
+  `,
+  name: css`
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 500;
+    transition: color 150ms ease;
+  `,
+  nameHidden: css`
+    color: var(--color-fg-tertiary);
+  `,
+  editButton: css`
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    color: var(--color-fg-secondary);
+
+    &:active {
+      background: var(--color-surface-raised);
+      color: var(--color-fg);
+    }
+  `,
 };

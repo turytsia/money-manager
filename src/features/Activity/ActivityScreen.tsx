@@ -18,34 +18,14 @@ import { CategoryFilter } from './CategoryFilter';
 import { DaySection } from './DaySection';
 import { EditTransactionSheet } from './EditTransactionSheet';
 
-/** Days shown at first, and added each time the end of the list is reached. */
 const PAGE_SIZE = 30;
 
 const NO_CATEGORIES: ReadonlySet<number> = new Set();
-
-/** Starts loading the next page a little before the end scrolls into view. */
-const LOAD_MORE_MARGIN = '400px';
-
-const styles = {
-  count: css`
-    color: var(--color-fg-secondary);
-    font-size: 13px;
-  `,
-  loadMore: css`
-    display: flex;
-    justify-content: center;
-    padding: 4px 0 16px;
-  `,
-};
 
 interface LoadMoreProps {
   onLoadMore: () => void;
 }
 
-/**
- * Every transaction, newest first, grouped by day. Tap one to edit it. The
- * chips at the top narrow the list to some categories.
- */
 export const ActivityScreen: React.FC = () => {
   const transactions = useTransactions();
   const categories = useCategories();
@@ -160,4 +140,18 @@ const LoadMore: React.FC<LoadMoreProps> = ({ onLoadMore }) => {
       <Button onClick={onLoadMore}>Show older</Button>
     </div>
   );
+};
+
+const LOAD_MORE_MARGIN = '400px';
+
+const styles = {
+  count: css`
+    color: var(--color-fg-secondary);
+    font-size: 13px;
+  `,
+  loadMore: css`
+    display: flex;
+    justify-content: center;
+    padding: 4px 0 16px;
+  `,
 };

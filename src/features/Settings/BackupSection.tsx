@@ -22,18 +22,6 @@ import { SettingsSection } from './SettingsSection';
 
 const BACKUP_FILE_ACCEPT = `${BACKUP_FILE_TYPE},.json`;
 
-const styles = {
-  actions: css`
-    display: flex;
-    gap: 8px;
-  `,
-  note: css`
-    color: var(--color-fg-secondary);
-    font-size: 13px;
-  `,
-};
-
-/** Saves all data to a file, and brings data back in from such a file. */
 export const BackupSection: React.FC = () => {
   const store = useStore();
   const showToast = useToast();
@@ -111,4 +99,15 @@ export const BackupSection: React.FC = () => {
       )}
     </SettingsSection>
   );
+};
+
+const styles = {
+  actions: css`
+    display: flex;
+    gap: 8px;
+  `,
+  note: css`
+    color: var(--color-fg-secondary);
+    font-size: 13px;
+  `,
 };

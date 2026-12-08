@@ -9,14 +9,44 @@ import {
 } from 'lucide-react';
 import { Tab } from '../../utilities/types';
 
-const ICON_SIZE = 22;
-
 const TABS: ReadonlyArray<TabDefinition> = [
   { tab: Tab.Add, label: 'Add', icon: Plus },
   { tab: Tab.Activity, label: 'Activity', icon: ReceiptText },
   { tab: Tab.Insights, label: 'Insights', icon: ChartColumn },
   { tab: Tab.Settings, label: 'Settings', icon: Settings },
 ];
+
+export interface TabBarProps {
+  selectedTab: Tab;
+  onSelect: (tab: Tab) => void;
+}
+
+interface TabDefinition {
+  tab: Tab;
+  label: string;
+  icon: LucideIcon;
+}
+
+export const TabBar: React.FC<TabBarProps> = ({ selectedTab, onSelect }) => {
+  return (
+    <nav aria-label='Main' className={styles.root}>
+      {TABS.map(({ tab, label, icon: Icon }) => (
+        <button
+          key={tab}
+          type='button'
+          aria-current={tab === selectedTab ? 'page' : undefined}
+          className={cx(styles.tab, tab === selectedTab && styles.tabSelected)}
+          onClick={() => onSelect(tab)}
+        >
+          <Icon size={ICON_SIZE} strokeWidth={1.75} aria-hidden='true' />
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+};
+
+const ICON_SIZE = 22;
 
 const styles = {
   root: css`
@@ -75,34 +105,4 @@ const styles = {
       transform: translateX(-50%);
     }
   `,
-};
-
-export interface TabBarProps {
-  selectedTab: Tab;
-  onSelect: (tab: Tab) => void;
-}
-
-interface TabDefinition {
-  tab: Tab;
-  label: string;
-  icon: LucideIcon;
-}
-
-export const TabBar: React.FC<TabBarProps> = ({ selectedTab, onSelect }) => {
-  return (
-    <nav aria-label='Main' className={styles.root}>
-      {TABS.map(({ tab, label, icon: Icon }) => (
-        <button
-          key={tab}
-          type='button'
-          aria-current={tab === selectedTab ? 'page' : undefined}
-          className={cx(styles.tab, tab === selectedTab && styles.tabSelected)}
-          onClick={() => onSelect(tab)}
-        >
-          <Icon size={ICON_SIZE} strokeWidth={1.75} aria-hidden='true' />
-          {label}
-        </button>
-      ))}
-    </nav>
-  );
 };

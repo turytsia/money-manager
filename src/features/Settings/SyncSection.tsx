@@ -13,72 +13,6 @@ import { SyncPhase } from '../../utilities/sync/syncEngine';
 import { createSyncToken } from '../../utilities/sync/token';
 import { SettingsSection } from './SettingsSection';
 
-const ERROR_ID = 'sync-error';
-
-const SPIN = keyframes`
-  to {
-    transform: rotate(360deg);
-  }
-`;
-
-const styles = {
-  note: css`
-    color: var(--color-fg-secondary);
-    font-size: 13px;
-  `,
-  form: css`
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  `,
-  fields: css`
-    display: flex;
-    gap: 8px;
-  `,
-  input: css`
-    flex: 1;
-  `,
-  error: css`
-    color: var(--color-danger);
-    font-size: 13px;
-  `,
-  status: css`
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  `,
-  statusIcon: css`
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    background: var(--color-bg);
-  `,
-  statusIconProblem: css`
-    color: var(--color-danger);
-  `,
-  spinning: css`
-    animation: ${SPIN} 900ms linear infinite;
-  `,
-  statusText: css`
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  `,
-  statusTitle: css`
-    font-size: 15px;
-    font-weight: 500;
-  `,
-  actions: css`
-    display: flex;
-    gap: 8px;
-  `,
-};
-
 interface ConnectFormProps {
   isConnecting: boolean;
   error: string | undefined;
@@ -94,11 +28,6 @@ interface StatusIconProps {
   phase: SyncPhase;
 }
 
-/**
- * Turns cloud sync on and off, and shows what it is doing. Sync keeps a
- * copy of the data off the phone, so it can be brought back if the phone
- * ever loses it.
- */
 export const SyncSection: React.FC = () => {
   const engine = useSyncEngine();
   const showToast = useToast();
@@ -182,6 +111,8 @@ const ConnectForm: React.FC<ConnectFormProps> = ({
     </form>
   );
 };
+
+const ERROR_ID = 'sync-error';
 
 const SyncDetails: React.FC<SyncDetailsProps> = ({ phase, syncedAt }) => {
   const engine = useSyncEngine();
@@ -288,4 +219,68 @@ const StatusIcon: React.FC<StatusIconProps> = ({ phase }) => {
   ) : (
     <CloudOff size={18} strokeWidth={1.75} />
   );
+};
+
+const SPIN = keyframes`
+  to {
+    transform: rotate(360deg);
+  }
+`;
+
+const styles = {
+  note: css`
+    color: var(--color-fg-secondary);
+    font-size: 13px;
+  `,
+  form: css`
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  `,
+  fields: css`
+    display: flex;
+    gap: 8px;
+  `,
+  input: css`
+    flex: 1;
+  `,
+  error: css`
+    color: var(--color-danger);
+    font-size: 13px;
+  `,
+  status: css`
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  `,
+  statusIcon: css`
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-bg);
+  `,
+  statusIconProblem: css`
+    color: var(--color-danger);
+  `,
+  spinning: css`
+    animation: ${SPIN} 900ms linear infinite;
+  `,
+  statusText: css`
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  `,
+  statusTitle: css`
+    font-size: 15px;
+    font-weight: 500;
+  `,
+  actions: css`
+    display: flex;
+    gap: 8px;
+  `,
 };

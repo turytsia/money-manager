@@ -36,34 +36,6 @@ const CHART_TITLE = 'Earned and spent over time';
 const SPENT_TITLE = 'Spent by category';
 const EARNED_TITLE = 'Earned by category';
 
-const styles = {
-  summary: cx(
-    CARD_STYLE,
-    css`
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      margin-top: 12px;
-      padding: 16px;
-    `,
-  ),
-  range: css`
-    color: var(--color-fg-tertiary);
-    font-size: 12px;
-    text-align: center;
-  `,
-  sectionTitle: cx(
-    LABEL_STYLE,
-    css`
-      margin: 24px 4px 8px;
-    `,
-  ),
-};
-
-/**
- * What was earned and spent, grouped by day, week, month or year, with the
- * selected period split by category.
- */
 export const InsightsScreen: React.FC = () => {
   const transactions = useTransactions();
   const categories = useCategories();
@@ -154,4 +126,28 @@ export const InsightsScreen: React.FC = () => {
       )}
     </section>
   );
+};
+
+const styles = {
+  summary: cx(
+    CARD_STYLE,
+    css`
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      margin-top: 12px;
+      padding: 16px;
+    `,
+  ),
+  range: css`
+    color: var(--color-fg-tertiary);
+    font-size: 12px;
+    text-align: center;
+  `,
+  sectionTitle: cx(
+    LABEL_STYLE,
+    css`
+      margin: 24px 4px 8px;
+    `,
+  ),
 };

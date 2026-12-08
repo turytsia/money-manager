@@ -13,11 +13,7 @@ const TICK_BASELINE = CHART_HEIGHT - 6;
 const MAX_BAR_RADIUS = 4;
 const MIN_BAR_HEIGHT = 2;
 const PERCENT = 100;
-
-/** Space between the two bars of one period, in the chart's own color. */
 const BAR_GAP = 2;
-
-/** Gridlines at the top, middle and bottom of the scale. */
 const GRID_RATIOS = [1, 0.5, 0] as const;
 
 // Bars get thinner as more of them share the width, and never thicker than
@@ -35,80 +31,7 @@ export const SERIES_LABELS: Readonly<Record<TransactionKind, string>> = {
   [TransactionKind.Expense]: 'Spent',
 };
 
-const GROW = keyframes`
-  from {
-    transform: scaleY(0);
-  }
-`;
-
-const styles = {
-  root: css`
-    display: flex;
-    gap: 8px;
-  `,
-  plot: css`
-    flex: 1;
-    min-width: 0;
-  `,
-  gridline: css`
-    stroke: var(--color-border);
-    stroke-width: 1;
-  `,
-  slot: css`
-    cursor: pointer;
-  `,
-  // Marks the selected period without changing the color of its bars, so a
-  // color always means the same series.
-  selection: css`
-    fill: var(--color-surface-raised);
-  `,
-  bar: css`
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: ${GROW} 480ms var(--ease-out) backwards;
-    transition:
-      y 300ms var(--ease-out),
-      height 300ms var(--ease-out);
-  `,
-  // The two series colors were checked to stay apart for color-blind
-  // viewers and to stand out from the card in both themes.
-  [TransactionKind.Income]: css`
-    fill: var(--color-series-earned);
-  `,
-  [TransactionKind.Expense]: css`
-    fill: var(--color-series-spent);
-  `,
-  tick: css`
-    fill: var(--color-fg-tertiary);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-variant-numeric: tabular-nums;
-  `,
-  tickSelected: css`
-    fill: var(--color-fg);
-    font-weight: 600;
-  `,
-  hitArea: css`
-    fill: transparent;
-  `,
-  // Scale labels sit beside the plot, centered on their gridlines.
-  scale: css`
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: ${PLOT_HEIGHT + 12}px;
-    margin-top: ${PLOT_TOP - 6}px;
-    color: var(--color-fg-tertiary);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-variant-numeric: tabular-nums;
-    line-height: 12px;
-    text-align: right;
-  `,
-};
-
 export interface BucketChartProps {
-  /** Says what the chart shows, for screen readers. */
   title: string;
   bars: ReadonlyArray<ChartBar>;
   /** The series to draw, in order. One bar per series in every period. */
@@ -131,9 +54,8 @@ interface ChartSlotProps {
 }
 
 /**
- * What was earned and spent in each period, as two bars side by side.
- * Tapping a period selects it. Everything is sized with SVG attributes in
- * percent, so the chart fits any width without measuring the screen.
+ * Sized with SVG attributes in percent, so the chart fits any width
+ * without measuring the screen.
  */
 export const BucketChart: React.FC<BucketChartProps> = ({
   title,
@@ -276,6 +198,78 @@ const ChartSlot: React.FC<ChartSlotProps> = ({
       <rect className={styles.hitArea} width='100%' height='100%' />
     </svg>
   );
+};
+
+const GROW = keyframes`
+  from {
+    transform: scaleY(0);
+  }
+`;
+
+const styles = {
+  root: css`
+    display: flex;
+    gap: 8px;
+  `,
+  plot: css`
+    flex: 1;
+    min-width: 0;
+  `,
+  gridline: css`
+    stroke: var(--color-border);
+    stroke-width: 1;
+  `,
+  slot: css`
+    cursor: pointer;
+  `,
+  // Marks the selected period without changing the color of its bars, so a
+  // color always means the same series.
+  selection: css`
+    fill: var(--color-surface-raised);
+  `,
+  bar: css`
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: ${GROW} 480ms var(--ease-out) backwards;
+    transition:
+      y 300ms var(--ease-out),
+      height 300ms var(--ease-out);
+  `,
+  // The two series colors were checked to stay apart for color-blind
+  // viewers and to stand out from the card in both themes.
+  [TransactionKind.Income]: css`
+    fill: var(--color-series-earned);
+  `,
+  [TransactionKind.Expense]: css`
+    fill: var(--color-series-spent);
+  `,
+  tick: css`
+    fill: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  `,
+  tickSelected: css`
+    fill: var(--color-fg);
+    font-weight: 600;
+  `,
+  hitArea: css`
+    fill: transparent;
+  `,
+  // Scale labels sit beside the plot, centered on their gridlines.
+  scale: css`
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: ${PLOT_HEIGHT + 12}px;
+    margin-top: ${PLOT_TOP - 6}px;
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    line-height: 12px;
+    text-align: right;
+  `,
 };
 
 function getBarWidth(periodCount: number, seriesCount: number): number {

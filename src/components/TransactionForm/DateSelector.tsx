@@ -9,48 +9,6 @@ import {
 } from '../../utilities/dates';
 import type { DayKey } from '../../utilities/types';
 
-const styles = {
-  root: css`
-    display: flex;
-    flex-shrink: 0;
-    justify-content: center;
-    gap: 8px;
-  `,
-  chip: css`
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 14px;
-    border: 1px solid var(--color-border);
-    border-radius: 16px;
-    color: var(--color-fg-secondary);
-    font-size: 13px;
-    font-weight: 500;
-    transition:
-      background-color 120ms ease,
-      border-color 120ms ease,
-      color 120ms ease;
-  `,
-  chipSelected: css`
-    border-color: var(--color-fg);
-    background: var(--color-surface-raised);
-    color: var(--color-fg);
-  `,
-  // The real date field covers its chip but is invisible, so a tap on the
-  // chip opens the system date picker.
-  dateInput: css`
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-    font-size: 16px;
-  `,
-};
-
 export interface DateSelectorProps {
   /** The chosen day, or null to follow today. */
   day: DayKey | null;
@@ -114,6 +72,48 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
       </label>
     </div>
   );
+};
+
+const styles = {
+  root: css`
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    gap: 8px;
+  `,
+  chip: css`
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    color: var(--color-fg-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease;
+  `,
+  chipSelected: css`
+    border-color: var(--color-fg);
+    background: var(--color-surface-raised);
+    color: var(--color-fg);
+  `,
+  // The real date field covers its chip but is invisible, so a tap on the
+  // chip opens the system date picker.
+  dateInput: css`
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    font-size: 16px;
+  `,
 };
 
 function openDatePicker(event: React.MouseEvent<HTMLInputElement>): void {

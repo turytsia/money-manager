@@ -1,6 +1,23 @@
 import * as React from 'react';
 import { css } from '@emotion/css';
 
+export interface ScreenHeaderProps {
+  title: string;
+  children?: React.ReactNode;
+}
+
+export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
+  title,
+  children,
+}) => {
+  return (
+    <header className={styles.root}>
+      <h1 className={styles.title}>{title}</h1>
+      {children}
+    </header>
+  );
+};
+
 const styles = {
   root: css`
     display: flex;
@@ -16,22 +33,4 @@ const styles = {
     line-height: 1.15;
     letter-spacing: -0.04em;
   `,
-};
-
-export interface ScreenHeaderProps {
-  title: string;
-  /** Optional controls shown on the right side of the header. */
-  children?: React.ReactNode;
-}
-
-export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
-  title,
-  children,
-}) => {
-  return (
-    <header className={styles.root}>
-      <h1 className={styles.title}>{title}</h1>
-      {children}
-    </header>
-  );
 };

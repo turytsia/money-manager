@@ -12,7 +12,107 @@ import { TransactionKind, type Granularity } from '../../utilities/types';
 import { SERIES_LABELS } from './BucketChart';
 import type { SeriesSummary } from './insights';
 
-const PERCENT = 100;
+export interface PeriodSummaryProps {
+  label: string;
+  /** One entry per series drawn in the chart. */
+  series: ReadonlyArray<SeriesSummary>;
+  granularity: Granularity;
+  currency: string;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  onStep: (direction: -1 | 1) => void;
+}
+
+interface SeriesRowProps {
+  summary: SeriesSummary;
+  granularity: Granularity;
+  currency: string;
+}
+
+export const PeriodSummary: React.FC<PeriodSummaryProps> = ({
+  label,
+  series,
+  granularity,
+  currency,
+  canGoBack,
+  canGoForward,
+  onStep,
+}) => {
+  return (
+    <div>
+      <div className={styles.navigation}>
+        <button
+          type='button'
+          aria-label={`Previous ${granularity}`}
+          className={styles.stepButton}
+          disabled={!canGoBack}
+          onClick={() => onStep(-1)}
+        >
+          <ChevronLeft size={18} aria-hidden='true' />
+        </button>
+        <h2 className={styles.period}>{label}</h2>
+        <button
+          type='button'
+          aria-label={`Next ${granularity}`}
+          className={styles.stepButton}
+          disabled={!canGoForward}
+          onClick={() => onStep(1)}
+        >
+          <ChevronRight size={18} aria-hidden='true' />
+        </button>
+      </div>
+      <div className={styles.series}>
+        {series.map((summary) => (
+          <SeriesRow
+            key={summary.kind}
+            summary={summary}
+            granularity={granularity}
+            currency={currency}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const SeriesRow: React.FC<SeriesRowProps> = ({
+  summary,
+  granularity,
+  currency,
+}) => {
+  const { kind, total, previousTotal } = summary;
+  const isHigher = total > previousTotal;
+  // Spending more is the bad direction; earning more is the good one.
+  const isBetter = isHigher === (kind === TransactionKind.Income);
+  const hasChange = previousTotal > 0 && total !== previousTotal;
+
+  return (
+    <div className={styles.row}>
+      <span className={cx(styles.swatch, styles[kind])} aria-hidden='true' />
+      <span className={styles.name}>{SERIES_LABELS[kind]}</span>
+      <span className={cx(styles.total, TABULAR_STYLE)}>
+        {formatMoney(total, currency)}
+      </span>
+      <span className={styles.comparison}>
+        {hasChange && isHigher && (
+          <TrendingUp
+            size={14}
+            aria-hidden='true'
+            className={isBetter ? styles.better : styles.worse}
+          />
+        )}
+        {hasChange && !isHigher && (
+          <TrendingDown
+            size={14}
+            aria-hidden='true'
+            className={isBetter ? styles.better : styles.worse}
+          />
+        )}
+        {getComparison(total, previousTotal, granularity)}
+      </span>
+    </div>
+  );
+};
 
 const styles = {
   navigation: css`
@@ -103,112 +203,6 @@ const styles = {
   `,
 };
 
-export interface PeriodSummaryProps {
-  label: string;
-  /** One entry per series drawn in the chart. */
-  series: ReadonlyArray<SeriesSummary>;
-  granularity: Granularity;
-  currency: string;
-  canGoBack: boolean;
-  canGoForward: boolean;
-  onStep: (direction: -1 | 1) => void;
-}
-
-interface SeriesRowProps {
-  summary: SeriesSummary;
-  granularity: Granularity;
-  currency: string;
-}
-
-/**
- * The selected period: its name, what was earned and spent in it, and how
- * each compares with the period before.
- */
-export const PeriodSummary: React.FC<PeriodSummaryProps> = ({
-  label,
-  series,
-  granularity,
-  currency,
-  canGoBack,
-  canGoForward,
-  onStep,
-}) => {
-  return (
-    <div>
-      <div className={styles.navigation}>
-        <button
-          type='button'
-          aria-label={`Previous ${granularity}`}
-          className={styles.stepButton}
-          disabled={!canGoBack}
-          onClick={() => onStep(-1)}
-        >
-          <ChevronLeft size={18} aria-hidden='true' />
-        </button>
-        <h2 className={styles.period}>{label}</h2>
-        <button
-          type='button'
-          aria-label={`Next ${granularity}`}
-          className={styles.stepButton}
-          disabled={!canGoForward}
-          onClick={() => onStep(1)}
-        >
-          <ChevronRight size={18} aria-hidden='true' />
-        </button>
-      </div>
-      <div className={styles.series}>
-        {series.map((summary) => (
-          <SeriesRow
-            key={summary.kind}
-            summary={summary}
-            granularity={granularity}
-            currency={currency}
-          />
-        ))}
-      </div>
-    </div>
-  );
-};
-
-const SeriesRow: React.FC<SeriesRowProps> = ({
-  summary,
-  granularity,
-  currency,
-}) => {
-  const { kind, total, previousTotal } = summary;
-  const isHigher = total > previousTotal;
-  // Spending more is the bad direction; earning more is the good one.
-  const isBetter = isHigher === (kind === TransactionKind.Income);
-  const hasChange = previousTotal > 0 && total !== previousTotal;
-
-  return (
-    <div className={styles.row}>
-      <span className={cx(styles.swatch, styles[kind])} aria-hidden='true' />
-      <span className={styles.name}>{SERIES_LABELS[kind]}</span>
-      <span className={cx(styles.total, TABULAR_STYLE)}>
-        {formatMoney(total, currency)}
-      </span>
-      <span className={styles.comparison}>
-        {hasChange && isHigher && (
-          <TrendingUp
-            size={14}
-            aria-hidden='true'
-            className={isBetter ? styles.better : styles.worse}
-          />
-        )}
-        {hasChange && !isHigher && (
-          <TrendingDown
-            size={14}
-            aria-hidden='true'
-            className={isBetter ? styles.better : styles.worse}
-          />
-        )}
-        {getComparison(total, previousTotal, granularity)}
-      </span>
-    </div>
-  );
-};
-
 function getComparison(
   total: number,
   previousTotal: number,
@@ -226,3 +220,5 @@ function getComparison(
   const direction = total > previousTotal ? 'more' : 'less';
   return `${percent.toLocaleString('en-US')}% ${direction} than the previous ${granularity}`;
 }
+
+const PERCENT = 100;

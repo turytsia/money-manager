@@ -2,6 +2,18 @@ import * as React from 'react';
 import { css } from '@emotion/css';
 import type { Category } from '../../utilities/categories';
 
+export interface CategoryIconProps {
+  category: Category;
+}
+
+export const CategoryIcon: React.FC<CategoryIconProps> = ({ category }) => {
+  return (
+    <span className={styles.root} aria-hidden='true'>
+      <category.icon size={ICON_SIZE} strokeWidth={1.75} />
+    </span>
+  );
+};
+
 const ICON_SIZE = 18;
 
 const styles = {
@@ -17,16 +29,4 @@ const styles = {
     background: var(--color-bg);
     color: var(--color-fg);
   `,
-};
-
-export interface CategoryIconProps {
-  category: Category;
-}
-
-export const CategoryIcon: React.FC<CategoryIconProps> = ({ category }) => {
-  return (
-    <span className={styles.root} aria-hidden='true'>
-      <category.icon size={ICON_SIZE} strokeWidth={1.75} />
-    </span>
-  );
 };

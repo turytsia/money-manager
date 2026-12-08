@@ -1,6 +1,32 @@
 import * as React from 'react';
 import { css, cx } from '@emotion/css';
 
+export interface SwitchProps {
+  label: string;
+  isOn: boolean;
+  isDisabled?: boolean;
+  onChange: (isOn: boolean) => void;
+}
+
+export const Switch: React.FC<SwitchProps> = ({
+  label,
+  isOn,
+  isDisabled = false,
+  onChange,
+}) => {
+  return (
+    <button
+      type='button'
+      role='switch'
+      aria-checked={isOn}
+      aria-label={label}
+      disabled={isDisabled}
+      className={cx(styles.root, isOn && styles.on)}
+      onClick={() => onChange(!isOn)}
+    />
+  );
+};
+
 const styles = {
   root: css`
     position: relative;
@@ -49,31 +75,4 @@ const styles = {
       transform: translateX(18px);
     }
   `,
-};
-
-export interface SwitchProps {
-  /** Says what the switch controls, for screen readers. It is not shown. */
-  label: string;
-  isOn: boolean;
-  isDisabled?: boolean;
-  onChange: (isOn: boolean) => void;
-}
-
-export const Switch: React.FC<SwitchProps> = ({
-  label,
-  isOn,
-  isDisabled = false,
-  onChange,
-}) => {
-  return (
-    <button
-      type='button'
-      role='switch'
-      aria-checked={isOn}
-      aria-label={label}
-      disabled={isDisabled}
-      className={cx(styles.root, isOn && styles.on)}
-      onClick={() => onChange(!isOn)}
-    />
-  );
 };
