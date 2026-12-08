@@ -33,6 +33,7 @@ export function mergeRemote(
     ),
     hiddenCategoryIds: settings.hiddenCategoryIds,
     currency: settings.currency,
+    savingsGoal: settings.savingsGoal,
   };
 }
 

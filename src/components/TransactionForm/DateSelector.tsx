@@ -60,7 +60,7 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
       </button>
       <label className={cx(styles.chip, isOtherDay && styles.chipSelected)}>
         <CalendarDays size={15} aria-hidden='true' />
-        {isOtherDay ? formatShortDay(selectedDay) : 'Other'}
+        {isOtherDay && formatShortDay(selectedDay)}
         <input
           type='date'
           aria-label='Pick a date'

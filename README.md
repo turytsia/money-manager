@@ -5,6 +5,7 @@ A fast, private expense tracker that installs on an iPhone from the browser.
 - **Quick entry.** The app opens on the keypad. Type an amount, pick a category, tap Add.
 - **Your own categories.** Hide the ones you don't use and add your own, with a name and an icon.
 - **Insights.** What you earned and spent by day, week, month and year, in one chart, split by category.
+- **Savings goal.** Set how much to save over 1, 3, 7 or 30 days, 3 months, a year or any number of days. Each month keeps its share, and once the month's income is added, the Add screen shows how much is left to spend.
 - **Works offline.** The app runs from the device and needs no connection.
 - **Cloud sync.** Optional. Sign in to keep a copy of the data off the phone and in step between devices.
 - **Backup.** Export everything to a file and import it again on any device.
@@ -48,7 +49,7 @@ a Postgres database on [Neon](https://neon.com).
    npm run users -- create <your name>
    ```
 5. Deploy (or redeploy, so the new settings are picked up).
-6. In the app, open **Settings → Cloud sync** and sign in. Do this on each device.
+6. In the app, open **Settings → Data** and sign in. Do this on each device.
 
 Before deploying code that changes the database, run `npm run db:migrate` first.
 Migrations are written so the version that is already live keeps working.
@@ -100,6 +101,7 @@ Backups are plain JSON. Transactions refer to built-in categories by name (such 
   "version": 2,
   "exportedAt": "2026-11-23T20:15:00.000Z",
   "currency": "EUR",
+  "savingsGoal": { "amount": 150, "period": { "unit": "day", "count": 7 } },
   "categories": [
     {
       "key": "custom-1000",
@@ -119,6 +121,8 @@ Backups are plain JSON. Transactions refer to built-in categories by name (such 
   ]
 }
 ```
+
+`savingsGoal` is how much to save over a period of days or months (a year is 12 months), and is left out when there is no goal.
 
 On import, a custom category with the same name and type as one that already exists
 is merged into it. Version 1 files, made before custom categories existed, still import.

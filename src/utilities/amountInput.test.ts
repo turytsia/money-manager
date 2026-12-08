@@ -3,6 +3,7 @@ import {
   applyKey,
   formatAmountText,
   parseAmountText,
+  parseTypedAmount,
   toAmountText,
   type KeypadKey,
 } from './amountInput';
@@ -51,6 +52,23 @@ describe('amountInput', () => {
   ])('should display "%s" as "%s"', (text, expected) => {
     expect(formatAmountText(text)).toBe(expected);
   });
+
+  it.each<[string, number]>([
+    ['500', 50000],
+    ['12.5', 1250],
+    ['12,50', 1250],
+    ['1 250', 125000],
+    [' 0.01 ', 1],
+  ])('should read the typed amount %j', (text, expected) => {
+    expect(parseTypedAmount(text)).toBe(expected);
+  });
+
+  it.each(['', '0', 'abc', '12.345', '1.2.3', '-5', '12345678'])(
+    'should not read %j as an amount',
+    (text) => {
+      expect(parseTypedAmount(text)).toBeUndefined();
+    },
+  );
 });
 
 function typeKeys(keys: Array<KeypadKey>): string {

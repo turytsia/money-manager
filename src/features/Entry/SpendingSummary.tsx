@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { css } from '@emotion/css';
+import { css, cx } from '@emotion/css';
 import {
   useCategories,
   useSettings,
@@ -8,6 +8,7 @@ import {
 import { getBucketIndex, sumBucket } from '../../utilities/aggregation';
 import type { CategoryCatalog } from '../../utilities/categories';
 import { formatMonth, getBucketStart } from '../../utilities/dates';
+import { getGoalProgress, GoalStatus } from '../../utilities/goal';
 import { formatMoney } from '../../utilities/money';
 import { TABULAR_STYLE } from '../../utilities/styles';
 import {
@@ -21,34 +22,47 @@ import { useToday } from '../../utilities/useToday';
 export const SpendingSummary: React.FC = () => {
   const transactions = useTransactions();
   const categories = useCategories();
-  const { currency } = useSettings();
+  const { currency, savingsGoal } = useSettings();
   const today = useToday();
 
   const spentToday = getSpent(transactions, categories, Granularity.Day, today);
-  const spentThisMonth = getSpent(
-    transactions,
-    categories,
-    Granularity.Month,
-    today,
-  );
+  const goal = getGoalProgress(transactions, categories, savingsGoal, today);
 
   return (
     <p className={styles.root}>
       <span>
         Today{' '}
-        <strong className={`${styles.value} ${TABULAR_STYLE}`}>
+        <strong className={cx(styles.value, TABULAR_STYLE)}>
           {formatMoney(spentToday, currency)}
         </strong>
       </span>
       <span className={styles.separator} aria-hidden='true'>
         ·
       </span>
-      <span>
-        {formatMonth(today)}{' '}
-        <strong className={`${styles.value} ${TABULAR_STYLE}`}>
-          {formatMoney(spentThisMonth, currency)}
-        </strong>
-      </span>
+      {goal.status === GoalStatus.Active ? (
+        <span>
+          <strong
+            className={cx(
+              styles.value,
+              TABULAR_STYLE,
+              goal.left < 0 && styles.over,
+            )}
+          >
+            {formatMoney(Math.abs(goal.left), currency)}
+          </strong>{' '}
+          {goal.left < 0 ? 'over budget' : 'left to spend'}
+        </span>
+      ) : (
+        <span>
+          {formatMonth(today)}{' '}
+          <strong className={cx(styles.value, TABULAR_STYLE)}>
+            {formatMoney(
+              getSpent(transactions, categories, Granularity.Month, today),
+              currency,
+            )}
+          </strong>
+        </span>
+      )}
     </p>
   );
 };
@@ -63,6 +77,9 @@ const styles = {
   value: css`
     color: var(--color-fg);
     font-weight: 600;
+  `,
+  over: css`
+    color: var(--color-danger);
   `,
   separator: css`
     color: var(--color-fg-tertiary);

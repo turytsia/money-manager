@@ -219,7 +219,7 @@ describe('App', () => {
       localStorage.setItem('mm:tx:202611', '[["a1",23,2,1250]]');
       render(<App />, { wrapper: Providers });
 
-      await user.click(screen.getByRole('button', { name: 'Settings' }));
+      await openSettings(user, 'Data');
       await user.click(screen.getByRole('button', { name: 'Erase all data' }));
       const dialog = screen.getByRole('dialog', { name: 'Erase all data' });
 
@@ -330,7 +330,7 @@ describe('App', () => {
       );
       render(<App />, { wrapper: Providers });
 
-      await user.click(screen.getByRole('button', { name: 'Settings' }));
+      await openSettings(user, 'Data');
       await user.upload(screen.getByLabelText('Backup file'), backup);
       const dialog = await screen.findByRole('dialog', {
         name: 'Import backup',
@@ -339,6 +339,12 @@ describe('App', () => {
 
       expect(screen.getByText('Imported 1 transaction')).toBeVisible();
       expect(localStorage.getItem('mm:tx:202610')).toBe('[["b1",5,1,800]]');
+
+      await user.click(
+        screen.getByRole('button', { name: 'Back to Settings' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Appearance' }));
+
       expect(screen.getByRole('combobox')).toHaveValue('EUR');
     });
   });
@@ -507,6 +513,156 @@ describe('App', () => {
     });
   });
 
+  describe('Settings', () => {
+    it('should group settings into pages and come back from one', async () => {
+      const user = userEvent.setup();
+      render(<App />, { wrapper: Providers });
+
+      await openSettings(user, 'Appearance');
+
+      expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeVisible();
+
+      await user.click(
+        screen.getByRole('button', { name: 'Back to Settings' }),
+      );
+
+      expect(screen.getByRole('button', { name: 'Goals' })).toBeVisible();
+      expect(screen.queryByText('Install on iPhone')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('when a savings goal is set in Settings', () => {
+    it('should show how much is left to spend once the month has income', async () => {
+      const user = userEvent.setup();
+      localStorage.setItem(
+        'mm:tx:202611',
+        '[["s1",1,10,300000],["a1",23,2,1250]]',
+      );
+      render(<App />, { wrapper: Providers });
+
+      await setGoal(user, '500');
+
+      expect(screen.getByText('left to spend in November')).toBeVisible();
+      expect(
+        screen.getByText('That is about $310.93 a day for the 8 days left.'),
+      ).toBeVisible();
+
+      await user.click(screen.getByRole('button', { name: 'Add' }));
+
+      expect(getSpendingSummary()).toHaveTextContent('$2,487.50 left to spend');
+    });
+
+    it('should wait for the month’s income before it starts', async () => {
+      const user = userEvent.setup();
+      localStorage.setItem('mm:tx:202611', '[["a1",23,2,1250]]');
+      render(<App />, { wrapper: Providers });
+
+      await setGoal(user, '500');
+
+      expect(
+        screen.getByText(/starts once income for November is added/),
+      ).toBeVisible();
+
+      await user.click(screen.getByRole('button', { name: 'Add' }));
+
+      expect(getSpendingSummary()).toHaveTextContent('November $12.50');
+    });
+
+    it('should say by how much spending went over', async () => {
+      const user = userEvent.setup();
+      localStorage.setItem(
+        'mm:tx:202611',
+        '[["s1",1,10,60000],["a1",23,2,20000]]',
+      );
+      render(<App />, { wrapper: Providers });
+
+      await setGoal(user, '500');
+      await user.click(screen.getByRole('button', { name: 'Add' }));
+
+      expect(getSpendingSummary()).toHaveTextContent('$100 over budget');
+    });
+
+    it('should show the month total again once the goal is removed', async () => {
+      const user = userEvent.setup();
+      localStorage.setItem(
+        'mm:tx:202611',
+        '[["s1",1,10,300000],["a1",23,2,1250]]',
+      );
+      render(<App />, { wrapper: Providers });
+
+      await setGoal(user, '500');
+      await user.click(screen.getByRole('button', { name: 'Remove goal' }));
+      await screen.findByText('Goal removed');
+      await user.click(screen.getByRole('button', { name: 'Add' }));
+
+      expect(getSpendingSummary()).toHaveTextContent('November $12.50');
+    });
+
+    it('should take this month’s share of a goal over a year', async () => {
+      const user = userEvent.setup();
+      localStorage.setItem(
+        'mm:tx:202611',
+        '[["s1",1,10,300000],["a1",23,2,1250]]',
+      );
+      render(<App />, { wrapper: Providers });
+
+      await setGoal(user, '6000', '1 year');
+
+      expect(
+        screen.getByText('$6,000 every year is $500 in November.'),
+      ).toBeVisible();
+
+      await user.click(screen.getByRole('button', { name: 'Add' }));
+
+      expect(getSpendingSummary()).toHaveTextContent('$2,487.50 left to spend');
+    });
+
+    it('should take a custom number of days', async () => {
+      const user = userEvent.setup();
+      render(<App />, { wrapper: Providers });
+
+      await openSavingsGoal(user);
+      await user.type(screen.getByLabelText('Amount to save'), '250');
+      await user.click(screen.getByRole('radio', { name: 'Custom' }));
+      await user.type(screen.getByLabelText('Number of days'), '400');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Enter a number of days from 1 to 365.',
+      );
+
+      await user.clear(screen.getByLabelText('Number of days'));
+      await user.type(screen.getByLabelText('Number of days'), '15');
+
+      expect(
+        screen.getByText('$250 every 15 days is $500 in November.'),
+      ).toBeVisible();
+
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(await screen.findByText('Goal saved')).toBeVisible();
+      expect(
+        JSON.parse(localStorage.getItem('mm:settings') ?? '{}'),
+      ).toMatchObject({
+        savingsGoal: { amount: 25000, period: { unit: 'day', count: 15 } },
+      });
+    });
+
+    it('should not save text that is not an amount', async () => {
+      const user = userEvent.setup();
+      render(<App />, { wrapper: Providers });
+
+      await openSavingsGoal(user);
+      await user.type(screen.getByLabelText('Amount to save'), 'a lot');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Enter an amount, for example 500.',
+      );
+      expect(localStorage.getItem('mm:settings')).toBeNull();
+    });
+  });
+
   describe('when signing in to cloud sync in Settings', () => {
     it('should send the data on this device to the cloud', async () => {
       const user = userEvent.setup();
@@ -548,7 +704,7 @@ describe('App', () => {
       const user = userEvent.setup();
       render(<App />, { wrapper: createProviders(createMemoryCloud()) });
 
-      await user.click(screen.getByRole('button', { name: 'Settings' }));
+      await openSettings(user, 'Data');
       await user.type(screen.getByLabelText('Username'), TEST_USERNAME);
       await user.type(screen.getByLabelText('Password'), 'wrong');
       await user.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -626,9 +782,42 @@ describe('App', () => {
   });
 });
 
+function getSpendingSummary(): HTMLElement {
+  return screen.getByText(
+    (_content, element) =>
+      element?.tagName === 'P' &&
+      (element.textContent ?? '').startsWith('Today'),
+  );
+}
+
+async function openSettings(user: UserEvent, page: string): Promise<void> {
+  await user.click(screen.getByRole('button', { name: 'Settings' }));
+  await user.click(screen.getByRole('button', { name: page }));
+}
+
+async function openSavingsGoal(user: UserEvent): Promise<void> {
+  await openSettings(user, 'Goals');
+  await user.click(screen.getByRole('button', { name: 'Savings goal' }));
+}
+
+/** Saves a savings goal, over 30 days unless another period is given. */
+async function setGoal(
+  user: UserEvent,
+  amount: string,
+  period?: string,
+): Promise<void> {
+  await openSavingsGoal(user);
+  await user.type(screen.getByLabelText('Amount to save'), amount);
+  if (period) {
+    await user.click(screen.getByRole('radio', { name: period }));
+  }
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await screen.findByText('Goal saved');
+}
+
 /** Opens Settings and signs in to cloud sync as anna. */
 async function signInToSync(user: UserEvent): Promise<void> {
-  await user.click(screen.getByRole('button', { name: 'Settings' }));
+  await openSettings(user, 'Data');
   await user.type(screen.getByLabelText('Username'), TEST_USERNAME);
   await user.type(screen.getByLabelText('Password'), TEST_PASSWORD);
   await user.click(screen.getByRole('button', { name: 'Sign in' }));

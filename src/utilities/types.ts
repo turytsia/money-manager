@@ -19,6 +19,11 @@ export enum ThemePreference {
   Dark = 'dark',
 }
 
+export enum PeriodUnit {
+  Day = 'day',
+  Month = 'month',
+}
+
 export enum ImportMode {
   Merge = 'merge',
   Replace = 'replace',
@@ -44,9 +49,21 @@ export interface Transaction {
 
 export type TransactionInput = Omit<Transaction, 'id'>;
 
+export interface GoalPeriod {
+  unit: PeriodUnit;
+  count: number;
+}
+
+/** Keep `amount` (in minor units) out of the income every `period`. */
+export interface SavingsGoal {
+  amount: number;
+  period: GoalPeriod;
+}
+
 export interface Settings {
   currency: string;
   theme: ThemePreference;
+  savingsGoal: SavingsGoal | null;
 }
 
 /** A category the user made, in the form it is saved in. */
@@ -71,6 +88,7 @@ export interface DataSnapshot {
   customCategories: ReadonlyArray<CustomCategory>;
   hiddenCategoryIds: ReadonlyArray<number>;
   currency: string;
+  savingsGoal: SavingsGoal | null;
 }
 
 /** What changed on this device since it last matched the cloud copy. */
@@ -79,7 +97,7 @@ export interface PendingChanges {
   deletedTransactionIds: ReadonlyArray<string>;
   upsertedCategoryIds: ReadonlyArray<number>;
   deletedCategoryIds: ReadonlyArray<number>;
-  /** The currency or the list of hidden categories changed. */
+  /** The currency, the savings goal or the list of hidden categories changed. */
   hasSettingsChange: boolean;
 }
 

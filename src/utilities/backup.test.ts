@@ -10,6 +10,7 @@ import {
 } from './backup';
 import { createCatalog } from './categories';
 import {
+  PeriodUnit,
   ThemePreference,
   TransactionKind,
   type AppState,
@@ -44,7 +45,11 @@ const STATE: AppState = {
       amount: 90000,
     }),
   ],
-  settings: { currency: 'EUR', theme: ThemePreference.Dark },
+  settings: {
+    currency: 'EUR',
+    theme: ThemePreference.Dark,
+    savingsGoal: { amount: 50000, period: { unit: PeriodUnit.Day, count: 7 } },
+  },
   categories: createCatalog([COFFEE], [TRANSPORT]),
   sync: null,
 };
@@ -58,6 +63,7 @@ describe('backup', () => {
       version: 2,
       exportedAt: '1970-01-01T00:00:00.000Z',
       currency: 'EUR',
+      savingsGoal: { amount: 500, period: { unit: 'day', count: 7 } },
       categories: [
         { key: 'custom-1000', name: 'Coffee', kind: 'expense', icon: 'coffee' },
       ],
@@ -79,7 +85,40 @@ describe('backup', () => {
       hiddenCategoryIds: [TRANSPORT],
       transactions: STATE.transactions,
       currency: 'EUR',
+      savingsGoal: {
+        amount: 50000,
+        period: { unit: PeriodUnit.Day, count: 7 },
+      },
     });
+  });
+
+  it('should leave the goal out when there is none', () => {
+    const state = {
+      ...STATE,
+      settings: { ...STATE.settings, savingsGoal: null },
+    };
+
+    const backup = JSON.parse(createBackup(state, new Date(0)));
+
+    expect(backup).not.toHaveProperty('savingsGoal');
+    expect(parseBackup(JSON.stringify(backup))?.savingsGoal).toBeUndefined();
+  });
+
+  it.each([
+    500,
+    'a lot',
+    { amount: -5, period: { unit: 'day', count: 7 } },
+    { amount: 500, period: { unit: 'week', count: 1 } },
+    { amount: 500 },
+  ])('should ignore a goal of %j', (savingsGoal) => {
+    const text = JSON.stringify({
+      app: 'money-manager',
+      version: 2,
+      savingsGoal,
+      transactions: [],
+    });
+
+    expect(parseBackup(text)?.savingsGoal).toBeUndefined();
   });
 
   it.each([
@@ -250,6 +289,7 @@ describe('backup', () => {
         hiddenCategoryIds: [2000],
         transactions: [createTransaction({ categoryId: 2000 })],
         currency: 'USD',
+        savingsGoal: null,
       });
     });
 
@@ -297,5 +337,6 @@ function createParsedBackup(
     ],
     skippedCount: 0,
     currency: undefined,
+    savingsGoal: undefined,
   };
 }

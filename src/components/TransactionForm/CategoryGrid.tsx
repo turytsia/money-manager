@@ -7,8 +7,7 @@ import { useCategories } from '../StoreProvider/StoreProvider';
 
 const COLUMN_COUNT = 5;
 
-/** Rows that stay in view when the grid has to scroll on short screens. */
-const MIN_VISIBLE_ROWS = 2;
+const VISIBLE_ROWS = 2;
 
 /** Which edges of the grid have more categories scrolled out of view. */
 enum ScrollFade {
@@ -47,7 +46,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
   );
   const rowCount = Math.ceil((categories.length + 1) / COLUMN_COUNT);
 
-  // On short screens the selection can be in a row scrolled out of view.
+  // The selection can be in a row scrolled out of view.
   React.useEffect(() => {
     grid.current
       ?.querySelector(SELECTED_SELECTOR)
@@ -63,7 +62,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
         aria-label='Category'
         className={cx(
           styles.root,
-          rowCount > MIN_VISIBLE_ROWS && styles.scrollable,
+          rowCount > VISIBLE_ROWS && styles.scrollable,
           fade === ScrollFade.Top && styles.fadeTop,
           fade === ScrollFade.Bottom && styles.fadeBottom,
           fade === ScrollFade.Both && styles.fadeBoth,
@@ -113,12 +112,10 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
 
 const ICON_SIZE = 20;
 
-/** How much of the next row peeks out, as a hint that the grid scrolls. */
-const PEEK_ROW_FRACTION = 0.3;
-
 const SELECTED_SELECTOR = '[aria-checked="true"]';
 
-const FADE_SIZE = 18;
+const GAP = 6;
+const FADE_SIZE = 10;
 
 const styles = {
   root: css`
@@ -127,22 +124,23 @@ const styles = {
     flex-shrink: 0;
     grid-template-columns: repeat(${COLUMN_COUNT}, minmax(0, 1fr));
     grid-auto-rows: var(--tile-height);
-    gap: 6px;
+    gap: ${GAP}px;
   `,
-  // With more rows than fit, the grid first takes room from the space around
-  // the amount, and only then scrolls.
   scrollable: css`
-    flex: 0 1 auto;
-    min-height: calc(
-      var(--tile-height) * ${MIN_VISIBLE_ROWS + PEEK_ROW_FRACTION} +
-        ${MIN_VISIBLE_ROWS * 6}px
+    height: calc(
+      var(--tile-height) * ${VISIBLE_ROWS} + ${(VISIBLE_ROWS - 1) * GAP}px
     );
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-snap-type: y mandatory;
     scrollbar-width: none;
 
     &::-webkit-scrollbar {
       display: none;
+    }
+
+    & > * {
+      scroll-snap-align: start;
     }
   `,
   fadeTop: css`

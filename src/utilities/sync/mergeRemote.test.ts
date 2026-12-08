@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTransaction } from '../../test/mocks/transaction';
 import {
+  PeriodUnit,
   TransactionKind,
   type CustomCategory,
   type DataSnapshot,
@@ -69,10 +70,18 @@ describe('mergeRemote', () => {
     });
 
     it('should keep its own settings only if those changed here', () => {
-      const local = createSnapshot({ hiddenCategoryIds: [3], currency: 'USD' });
+      const local = createSnapshot({
+        hiddenCategoryIds: [3],
+        currency: 'USD',
+        savingsGoal: {
+          amount: 50000,
+          period: { unit: PeriodUnit.Day, count: 7 },
+        },
+      });
       const remote = createSnapshot({
         hiddenCategoryIds: [4],
         currency: 'EUR',
+        savingsGoal: null,
       });
 
       expect(
@@ -81,10 +90,21 @@ describe('mergeRemote', () => {
           remote,
           createPending({ upsertedTransactionIds: ['a1'] }),
         ),
-      ).toMatchObject({ hiddenCategoryIds: [4], currency: 'EUR' });
+      ).toMatchObject({
+        hiddenCategoryIds: [4],
+        currency: 'EUR',
+        savingsGoal: null,
+      });
       expect(
         mergeRemote(local, remote, createPending({ hasSettingsChange: true })),
-      ).toMatchObject({ hiddenCategoryIds: [3], currency: 'USD' });
+      ).toMatchObject({
+        hiddenCategoryIds: [3],
+        currency: 'USD',
+        savingsGoal: {
+          amount: 50000,
+          period: { unit: PeriodUnit.Day, count: 7 },
+        },
+      });
     });
   });
 });
@@ -95,6 +115,7 @@ function createSnapshot(parts: Partial<DataSnapshot>): DataSnapshot {
     customCategories: [],
     hiddenCategoryIds: [],
     currency: 'USD',
+    savingsGoal: null,
     ...parts,
   };
 }

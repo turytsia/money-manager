@@ -79,8 +79,7 @@ export const BackupSection: React.FC = () => {
         </Button>
       </div>
       <p className={styles.note}>
-        A backup is one file with all your data. Export one from time to time
-        and keep it somewhere safe, for example in iCloud Drive.
+        A backup is one .json file with all your data.
       </p>
       <input
         ref={fileInput}

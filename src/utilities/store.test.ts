@@ -3,6 +3,7 @@ import type { ParsedBackup } from './backup';
 import { createStore } from './store';
 import {
   ImportMode,
+  PeriodUnit,
   TransactionKind,
   type DataSnapshot,
   type Transaction,
@@ -232,6 +233,7 @@ describe('createStore', () => {
     expect(store.getState().settings).toEqual({
       currency: 'CZK',
       theme: 'dark',
+      savingsGoal: null,
     });
   });
 
@@ -326,6 +328,45 @@ describe('createStore', () => {
 
       expect(store.getGeneration()).toBe(generation);
       expect(store.getState().sync?.pending.hasSettingsChange).toBe(false);
+    });
+
+    it('should sync a change of the savings goal', () => {
+      const store = createStore();
+      store.enableSync(TOKEN, USERNAME);
+
+      store.updateSettings({
+        savingsGoal: {
+          amount: 50000,
+          period: { unit: PeriodUnit.Day, count: 7 },
+        },
+      });
+
+      expect(store.getState().sync?.pending.hasSettingsChange).toBe(true);
+      expect(createStore().getState().settings.savingsGoal).toEqual({
+        amount: 50000,
+        period: { unit: PeriodUnit.Day, count: 7 },
+      });
+    });
+
+    it('should take the savings goal from the cloud copy', () => {
+      const store = createStore();
+      store.enableSync(TOKEN, USERNAME);
+      store.markSynced('v1', store.getGeneration());
+
+      store.applyRemote(
+        createSnapshot({
+          savingsGoal: {
+            amount: 50000,
+            period: { unit: PeriodUnit.Day, count: 7 },
+          },
+        }),
+        'v2',
+      );
+
+      expect(store.getState().settings.savingsGoal).toEqual({
+        amount: 50000,
+        period: { unit: PeriodUnit.Day, count: 7 },
+      });
     });
 
     describe('and a sync finishes', () => {
@@ -496,6 +537,7 @@ function createBackup(parts: Partial<ParsedBackup>): ParsedBackup {
     transactions: [],
     skippedCount: 0,
     currency: undefined,
+    savingsGoal: undefined,
     ...parts,
   };
 }
@@ -506,6 +548,7 @@ function createSnapshot(parts: Partial<DataSnapshot>): DataSnapshot {
     customCategories: [],
     hiddenCategoryIds: [],
     currency: 'USD',
+    savingsGoal: null,
     ...parts,
   };
 }

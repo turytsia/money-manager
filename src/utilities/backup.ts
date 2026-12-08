@@ -15,6 +15,7 @@ import {
   type CategoryIconName,
 } from './categoryIcons';
 import { parseIsoDate, toIsoDate } from './dates';
+import { isValidPeriod } from './goal';
 import { isSupportedCurrency, MINOR_UNITS } from './money';
 import { isValidAmount, isValidTransactionId } from './transactions';
 import type {
@@ -22,6 +23,8 @@ import type {
   CustomCategory,
   DataSnapshot,
   DayKey,
+  GoalPeriod,
+  SavingsGoal,
   Transaction,
   TransactionKind,
 } from './types';
@@ -45,6 +48,12 @@ interface BackupCategory {
   icon: string;
 }
 
+/** The savings goal in a backup file. The amount is in major units. */
+interface BackupGoal {
+  amount: number;
+  period: GoalPeriod;
+}
+
 /** One transaction in a backup file, written to be readable by people. */
 interface BackupTransaction {
   id: string;
@@ -63,6 +72,7 @@ export interface BackupDocument {
   version: number;
   exportedAt: string;
   currency: string;
+  savingsGoal?: BackupGoal;
   categories?: Array<BackupCategory>;
   /** Categories turned off in the app, by name or custom key. */
   hiddenCategories?: Array<string>;
@@ -92,6 +102,7 @@ export interface ParsedBackup {
   /** Entries that were left out because they were not valid. */
   skippedCount: number;
   currency: string | undefined;
+  savingsGoal: SavingsGoal | undefined;
 }
 
 export interface ResolvedBackup {
@@ -111,6 +122,12 @@ export function createBackupDocument(
     version: BACKUP_VERSION,
     exportedAt: exportedAt.toISOString(),
     currency: settings.currency,
+    ...(settings.savingsGoal && {
+      savingsGoal: {
+        amount: settings.savingsGoal.amount / MINOR_UNITS,
+        period: { ...settings.savingsGoal.period },
+      },
+    }),
     categories: categories.customCategories.map(
       ({ id, kind, label, icon }) => ({
         key: getCustomSlug(id),
@@ -174,6 +191,7 @@ export function parseBackupDocument(value: unknown): ParsedBackup | undefined {
     transactions: [...new Map(valid.map((item) => [item.id, item])).values()],
     skippedCount: parsed.length - valid.length,
     currency: isSupportedCurrency(value.currency) ? value.currency : undefined,
+    savingsGoal: toSavingsGoal(value.savingsGoal),
   };
 }
 
@@ -248,6 +266,7 @@ export function toDataSnapshot(
     hiddenCategoryIds: toIds(backup.hiddenCategoryKeys, getId),
     transactions: toTransactions(backup.transactions, getId),
     currency: backup.currency ?? fallbackCurrency,
+    savingsGoal: backup.savingsGoal ?? null,
   };
 }
 
@@ -323,11 +342,33 @@ function toImportedTransaction(
     return undefined;
   }
   const day = parseIsoDate(date);
-  const minorAmount = Math.round(amount * MINOR_UNITS);
-  if (day === undefined || !isValidAmount(minorAmount)) {
+  const minorAmount = toMinorAmount(amount);
+  if (day === undefined || minorAmount === undefined) {
     return undefined;
   }
   return { id, day, categoryKey: category, amount: minorAmount };
+}
+
+function toSavingsGoal(value: unknown): SavingsGoal | undefined {
+  if (typeof value !== 'object' || value === null) {
+    return undefined;
+  }
+  const { amount, period } = value as Partial<BackupGoal>;
+  const minorAmount = toMinorAmount(amount);
+  return minorAmount !== undefined && isValidPeriod(period)
+    ? {
+        amount: minorAmount,
+        period: { unit: period.unit, count: period.count },
+      }
+    : undefined;
+}
+
+function toMinorAmount(amount: unknown): number | undefined {
+  if (typeof amount !== 'number') {
+    return undefined;
+  }
+  const minorAmount = Math.round(amount * MINOR_UNITS);
+  return isValidAmount(minorAmount) ? minorAmount : undefined;
 }
 
 function toIds(

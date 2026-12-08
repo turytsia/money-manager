@@ -57,6 +57,25 @@ export function parseAmountText(text: string): number {
   );
 }
 
+/**
+ * Reads an amount typed into a text field, where a comma may be the decimal
+ * mark and spaces may group thousands: "1 250,5" becomes 125050. Returns
+ * undefined when the text is not an amount the keypad could have typed.
+ */
+export function parseTypedAmount(text: string): number | undefined {
+  const normalized = text.replace(SPACES_PATTERN, '').replace(',', DECIMAL_KEY);
+  if (!TYPED_AMOUNT_PATTERN.test(normalized)) {
+    return undefined;
+  }
+  const amount = parseAmountText(normalized);
+  return amount > 0 ? amount : undefined;
+}
+
+const SPACES_PATTERN = /\s/g;
+const TYPED_AMOUNT_PATTERN = new RegExp(
+  `^\\d{1,${MAX_INTEGER_DIGITS}}(\\.\\d{1,${MAX_FRACTION_DIGITS}})?$`,
+);
+
 /** Converts minor units back to editable text: 1250 becomes "12.50". */
 export function toAmountText(amount: number): string {
   const integer = Math.floor(amount / MINOR_UNITS);

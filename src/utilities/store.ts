@@ -44,6 +44,7 @@ import {
   sortTransactions,
   upsertTransaction,
 } from './transactions';
+import { parseSavingsGoal } from './goal';
 import {
   ImportMode,
   ThemePreference,
@@ -333,10 +334,13 @@ export function createStore(): Store {
       const transactions = isReplacing
         ? sortTransactions(resolved.transactions)
         : mergeTransactions(state.transactions, resolved.transactions);
-      const settings =
-        adoptsSettings && backup.currency
-          ? { ...state.settings, currency: backup.currency }
-          : state.settings;
+      const settings = adoptsSettings
+        ? {
+            ...state.settings,
+            currency: backup.currency ?? state.settings.currency,
+            savingsGoal: backup.savingsGoal ?? state.settings.savingsGoal,
+          }
+        : state.settings;
       const next: AppState = { ...state, transactions, categories, settings };
       return commit(
         next,
@@ -365,9 +369,12 @@ export function createStore(): Store {
       const settings = { ...state.settings, ...changes };
       const entries = getSettingsEntries(settings);
       // The theme belongs to this device only, so it is not synced.
-      return settings.currency === state.settings.currency
-        ? save({ ...state, settings }, entries)
-        : commit({ settings }, { hasSettingsChange: true }, entries);
+      const isSyncedChange =
+        settings.currency !== state.settings.currency ||
+        settings.savingsGoal !== state.settings.savingsGoal;
+      return isSyncedChange
+        ? commit({ settings }, { hasSettingsChange: true }, entries)
+        : save({ ...state, settings }, entries);
     },
     enableSync: (token, username) => {
       const sync = {
@@ -402,9 +409,13 @@ export function createStore(): Store {
           withKnownCategory(transaction, categories),
         ),
       );
-      const settings = isSupportedCurrency(snapshot.currency)
-        ? { ...state.settings, currency: snapshot.currency }
-        : state.settings;
+      const settings = {
+        ...state.settings,
+        currency: isSupportedCurrency(snapshot.currency)
+          ? snapshot.currency
+          : state.settings.currency,
+        savingsGoal: snapshot.savingsGoal,
+      };
       const sync = { ...state.sync, version, pending };
       return save(
         { transactions, settings, categories, sync },
@@ -441,6 +452,7 @@ export function getSnapshot(state: AppState): DataSnapshot {
     customCategories: state.categories.customCategories,
     hiddenCategoryIds: [...state.categories.hiddenIds],
     currency: state.settings.currency,
+    savingsGoal: state.settings.savingsGoal,
   };
 }
 
@@ -515,6 +527,7 @@ function mergeFirstSync(state: AppState, remote: DataSnapshot): FirstSyncMerge {
     customCategories: resolved.customCategories,
     hiddenCategoryIds: resolved.hiddenCategoryIds,
     currency: state.settings.currency,
+    savingsGoal: state.settings.savingsGoal,
   };
   return {
     snapshot,
@@ -562,5 +575,6 @@ function resolveSettings(stored: Partial<Settings>): Settings {
       stored.theme && THEME_PREFERENCES.includes(stored.theme)
         ? stored.theme
         : ThemePreference.System,
+    savingsGoal: parseSavingsGoal(stored.savingsGoal),
   };
 }
